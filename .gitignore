@@ -1,0 +1,39 @@
+
+
+target/
+build/
+*.class
+*.jar
+*.war
+
+
+Secret Files (CRITICAL: NEVER COMMIT THESE)
+
+.env
+config/local-secrets.properties
+*.pem
+*.key
+
+==========================================
+
+IDE & OS Metadata
+
+.idea/
+.settings/
+.vscode/
+.DS_Store
+*.iml
+*.iws
+*.ipr
+
+
+Logs
+
+*.log
+
+Maven/Gradle Wrappers (Generally recommended to keep)
+
+!/src/main//target/
+!/src/test//target/
+!/src/main//build/
+!/src/test//build/

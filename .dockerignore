@@ -1,0 +1,10 @@
+# Ignore the target folder (this is the big one!)
+target/
+.git/
+.gitignore
+.mvn/
+.idea/
+.vscode/
+*.log
+Dockerfile
+docker-compose.yaml
