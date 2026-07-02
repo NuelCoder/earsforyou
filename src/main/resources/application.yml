@@ -81,6 +81,8 @@ spring:
       on-profile: prod
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVER}
+    listener:
+      missing-topics-fatal: false
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
