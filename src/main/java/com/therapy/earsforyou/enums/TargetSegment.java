@@ -4,9 +4,9 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 
 public enum TargetSegment {
-    ALL_USERS ("All Users"),
-    RE_ENGAGEMENT ("Re Engagement"),
-    SYSTEM_MAINTENANCE ("System Maintenance");
+    ALL_USERS ("ALL_USERS"),
+    RE_ENGAGEMENT ("RE_ENGAGEMENT"),
+    SYSTEM_MAINTENANCE ("SYSTEM_MAINTENANCE");
 
 
     private final String displayName;

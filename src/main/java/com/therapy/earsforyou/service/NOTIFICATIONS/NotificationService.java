@@ -1,6 +1,5 @@
 package com.therapy.earsforyou.service.NOTIFICATIONS;
 
-import com.therapy.earsforyou.enums.TargetSegment;
 import com.therapy.earsforyou.model.dtos.BroadcastEventDTO;
 import com.therapy.earsforyou.model.entities.Notification;
 import com.therapy.earsforyou.model.entities.SystemAuditLogs;
@@ -22,22 +21,18 @@ public class NotificationService {
     private final KafkaTemplate<String, BroadcastEventDTO> kafkaTemplate;
     private final SystemAuditLogRepository  systemAuditLogRepository;
 
-    public void triggerBroadcast(String title, String message, TargetSegment segment, String adminEmail) {
+    public void triggerBroadcast(BroadcastEventDTO request, String adminEmail) {
 
-        // 1. Save strictly for the Admin Dashboard history table
-        Notification adminRecord = Notification.builder()
-                .title(title)
-                .message(message)
-                .targetSegment(segment)
-                .build();
-        notificationRepository.save(adminRecord);
-
-        // 2. Fire the event to Kafka and immediately return to the UI
-        BroadcastEventDTO payload = new BroadcastEventDTO(title, message, segment);
+        //Fire the event to Kafka and immediately return to the UI
+        BroadcastEventDTO payload = new BroadcastEventDTO(
+                request.getTitle(),
+                request.getMessage(),
+                request.getSegment()
+        );
         kafkaTemplate.send("system-broadcast-topic", payload);
 
-        logAdminAction(adminEmail, "Initiated Platform Broadcast", "Segment: " + segment.name());
-        log.info("📢 Broadcast event dispatched to Kafka for segment: {}", segment);
+        logAdminAction(adminEmail, "Initiated Platform Broadcast", "Segment: " + payload.getSegment());
+        log.info("📢 Broadcast event dispatched to Kafka for segment: {}", payload.getSegment());
     }
 
     @PreAuthorize("hasRole('ADMIN')")

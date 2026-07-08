@@ -2,6 +2,7 @@ package com.therapy.earsforyou.service.NOTIFICATIONS;
 
 import com.therapy.earsforyou.enums.Role;
 import com.therapy.earsforyou.model.dtos.BroadcastEventDTO;
+import com.therapy.earsforyou.model.entities.NotificationSettings;
 import com.therapy.earsforyou.model.entities.User;
 import com.therapy.earsforyou.model.entities.Notification;
 import com.therapy.earsforyou.repositories.NotificationRepository;
@@ -31,10 +32,10 @@ public class NotificationConsumerService {
     public void consumeBroadcastEvent(BroadcastEventDTO payload) {
         log.info("📥 Received broadcast event: {}", payload.getTitle());
 
-        if ("RE_ENGAGEMENT".equals(payload.getSegment())) {
+        if ("RE_ENGAGEMENT".equals(payload.getSegment().name())) {
             distributeReEngagementAlert(payload.getTitle(), payload.getMessage());
         }
-        else if ("ALL_USERS".equals(payload.getSegment()) || "SYSTEM_MAINTENANCE".equals(payload.getSegment())) {
+        else if ("ALL_USERS".equals(payload.getSegment().name()) || "SYSTEM_MAINTENANCE".equals(payload.getSegment().name())) {
             distributeToAllActiveUsers(payload.getTitle(), payload.getMessage());
         }
     }
@@ -77,6 +78,7 @@ public class NotificationConsumerService {
 
             // Create the notification objects
             List<Notification> alerts = userPage.getContent().stream()
+                    .filter(this::userAllowsPushNotifications)
                     .map(user -> Notification.builder()
                             .user(user)
                             .title(title)
@@ -94,5 +96,17 @@ public class NotificationConsumerService {
         } while (userPage.hasNext());
 
         log.info("✅ Platform-wide broadcast completed successfully.");
+    }
+
+    private boolean userAllowsPushNotifications(User user) {
+        NotificationSettings settings = user.getNotificationSettings();
+
+        // If settings are null (they haven't configured them yet), our platform default is TRUE.
+        if (settings == null) {
+            return true;
+        }
+
+        // Otherwise, strictly respect their choice!
+        return settings.isPushNotifications();
     }
 }

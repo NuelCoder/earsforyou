@@ -10,6 +10,10 @@ import com.therapy.earsforyou.security.RedisSecurityCache;
 import com.therapy.earsforyou.service.OTP.OtpService;
 import com.therapy.earsforyou.service.REFRESHTOKEN.RefreshTokenService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -21,6 +25,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -35,11 +40,9 @@ public class AdminService {
     private final PendingUserRepository pendingUserRepository;
     private final RedisSecurityCache redisSecurityCache;
     private final SystemAuditLogRepository systemAuditLogRepository;
-    private final EmergencyResourceRepository emergencyResourceRepository;
     private final PasswordEncoder passwordEncoder;
     private final OtpService otpService;
     private final RefreshTokenService refreshTokenService;
-    private final RedisTemplate<String, Object> redisTemplate;
     private final KafkaTemplate<String, EmailEvent> kafkaTemplate;
 
     @Transactional
@@ -411,45 +414,6 @@ public class AdminService {
     }
 
     @PreAuthorize("hasRole('ADMIN')")
-    public EmergencyResource addResource(EmergencyResource resource, String adminEmail) {
-        EmergencyResource saved = emergencyResourceRepository.save(resource);
-        logAdminAction(adminEmail, "ADDED_RESOURCE", saved.getName() + " (" + saved.getCountry() + ")");
-        return saved;
-    }
-
-    @PreAuthorize("hasRole('ADMIN')")
-    public List<EmergencyResource> getAllEmergencyResources() {
-        return emergencyResourceRepository.findAll();
-    }
-
-    @PreAuthorize("hasRole('ADMIN')")
-    public EmergencyResource updateEmergencyResource(Long id, EmergencyResource updatedData, String currentAdminEmail) {
-        EmergencyResource existing = emergencyResourceRepository.findById(id)
-                .orElseThrow(() -> new BadRequestException("Resource not found."));
-
-        existing.setName(updatedData.getName());
-        existing.setContactInfo(updatedData.getContactInfo());
-        existing.setResourceType(updatedData.getResourceType());
-        existing.setCountry(updatedData.getCountry());
-
-        EmergencyResource saved = emergencyResourceRepository.save(existing);
-
-        logAdminAction(currentAdminEmail, "UPDATED_RESOURCE", "Resource ID: " + id);
-        return saved;
-    }
-
-    @PreAuthorize("hasRole('ADMIN')")
-    public void deleteEmergencyResource(Long id, String currentAdminEmail) {
-        EmergencyResource existing = emergencyResourceRepository.findById(id)
-                .orElseThrow(() -> new BadRequestException("Resource not found."));
-
-        String resourceName = existing.getName();
-        emergencyResourceRepository.deleteById(id);
-
-        logAdminAction(currentAdminEmail, "DELETED_RESOURCE", resourceName);
-    }
-
-    @PreAuthorize("hasRole('ADMIN')")
     public void toggleUserSuspension(String userEmail, boolean suspend, String adminEmail) {
         User user = userRepository.findByEmail(userEmail)
                 .orElseThrow(() -> new BadRequestException("User not found"));
@@ -491,13 +455,16 @@ public class AdminService {
     }
 
     @PreAuthorize("hasRole('ADMIN')")
-    public UserManagementResponseDTO getFilteredData(String search, String status) {
+    public UserManagementResponseDTO getFilteredData(String search, String status, int page, int size) {
+
+        // 1. Create Pagination Request (Sorted by newest first)
+        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
 
         Specification<User> specification = UserSpecification.filterUsers(search, status);
-        List<User> users = userRepository.findAll(specification);
+        Page<User> userPage = userRepository.findAll(specification,pageable);
 
-        List<UserProfileResponse> filteredUsers = users.stream()
-                .map(this::mapToProfileResponse)
+        List<UserManagementResponseDTO.UserDetails> filteredUsers = userPage.stream()
+                .map(this::mapToUserDetails)
                 .collect(Collectors.toList());
 
         long totalUsers = userRepository.countByRole(Role.USER);
@@ -509,22 +476,23 @@ public class AdminService {
                 .activeUsers(activeUsers)
                 .suspendedUsers(suspendedUsers)
                 .users(filteredUsers)
+                .currentPage(userPage.getNumber())
+                .totalPages(userPage.getTotalPages())
+                .totalItems(userPage.getTotalElements())
                 .build();
     }
 
-    private UserProfileResponse mapToProfileResponse(User user) {
-        return UserProfileResponse.builder()
+    private UserManagementResponseDTO.UserDetails mapToUserDetails(User user) {
+        DateTimeFormatter formatter = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd");
+
+        return UserManagementResponseDTO.UserDetails.builder()
+                .id(String.valueOf(user.getUserId()))
                 .name(user.getName())
                 .email(user.getEmail())
-                .gender(user.getGender())
-                .country(user.getCountry())
-                .dateOfBirth(user.getDateOfBirth())
-                .generation(user.getGeneration())
-                .maritalStatus(user.getMaritalStatus())
-                .employmentStatus(user.getEmploymentStatus())
-                .role(user.getRole())
-                .createdAt(user.getCreatedAt())
+                .role(user.getRole() != null ? user.getRole().name() : "USER")
+                .status(user.isSuspended() ? "Suspended" : "Active")
+                .createdAt(user.getCreatedAt() != null ? user.getCreatedAt().format(formatter) : "N/A")
+                .lastLogin(user.getLastActiveAt() != null ? user.getLastActiveAt().format(formatter) : "Never")
                 .build();
-
     }
 }

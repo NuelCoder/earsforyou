@@ -54,7 +54,7 @@ public class JwtUtil {
     }
 
     public String generateToken(Map<String,Object> extraClaims, UserDetails userDetails){
-        long expiryMinutes = Long.parseLong(configService.getSetting("jwt_access_expiry_minutes", "15"));
+        long expiryMinutes = Long.parseLong(configService.getSetting("jwt_expiry_minutes", "15"));
         long expiryMillis = expiryMinutes * 60 * 1000;
 
         return Jwts
@@ -68,7 +68,7 @@ public class JwtUtil {
     }
 
     public String generateToken(String email) {
-        long expiryMinutes = Long.parseLong(configService.getSetting("jwt_access_expiry_minutes", "15"));
+        long expiryMinutes = Long.parseLong(configService.getSetting("jwt_expiry_minutes", "15"));
         long expiryMillis = expiryMinutes * 60 * 1000;
 
         return Jwts

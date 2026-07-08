@@ -1,6 +1,5 @@
 package com.therapy.earsforyou.controllers;
 
-import com.therapy.earsforyou.enums.Role;
 import com.therapy.earsforyou.model.dtos.*;
 import com.therapy.earsforyou.model.entities.Admin;
 import com.therapy.earsforyou.model.entities.EmergencyResource;
@@ -8,7 +7,9 @@ import com.therapy.earsforyou.model.entities.PendingAdmin;
 import com.therapy.earsforyou.model.entities.SystemAuditLogs;
 import com.therapy.earsforyou.repositories.SystemAuditLogRepository;
 import com.therapy.earsforyou.security.JwtUtil;
+import com.therapy.earsforyou.service.ADMIN.AdminAnalyticsService;
 import com.therapy.earsforyou.service.ADMIN.AdminService;
+import com.therapy.earsforyou.service.EMERGENCYRESOURCE.EmergencyResourceService;
 import com.therapy.earsforyou.service.NOTIFICATIONS.NotificationService;
 import com.therapy.earsforyou.service.PENDINGADMIN.PendingAdminService;
 import com.therapy.earsforyou.service.REFRESHTOKEN.RefreshTokenService;
@@ -19,7 +20,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
@@ -36,11 +36,11 @@ import java.util.Map;
 public class AdminController {
     private final PendingAdminService pendingAdminService;
     private final AdminService adminService;
-    private final NotificationService notificationService;
     private final SystemConfigurationService configService;
-    private final SystemAuditLogRepository systemAuditLogRepository;
+    private final EmergencyResourceService emergencyResourceService;
     private final JwtUtil jwtUtil;
     private final RefreshTokenService refreshTokenService;
+    private final AdminAnalyticsService adminAnalyticsService;
 
     @Value("${app.cookie.secure:false}")
     private boolean isCookieSecure;
@@ -132,7 +132,7 @@ public class AdminController {
     }
 
     @PostMapping("/resend-registration-otp")
-    public ResponseEntity<Map<String, Object>> resendRegistrationOtp(@RequestParam String adminEmail) {
+    public ResponseEntity<Map<String, Object>> resendAdminRegistrationOtp(@RequestParam String adminEmail) {
 
         adminService.resendAdminRegistrationOtp(adminEmail);
 
@@ -143,7 +143,7 @@ public class AdminController {
     }
 
     @PostMapping("/resend-recovery-otp")
-    public ResponseEntity<Map<String, Object>> resendRecoveryOtp(@RequestParam String adminEmail) {
+    public ResponseEntity<Map<String, Object>> resendAdminRecoveryOtp(@RequestParam String adminEmail) {
 
         adminService.resendAdminRecoveryOTP(adminEmail);
 
@@ -154,7 +154,7 @@ public class AdminController {
     }
 
     @PostMapping("/resend-password-change-otp")
-    public ResponseEntity<Map<String, Object>> resendPasswordChangeOtp() {
+    public ResponseEntity<Map<String, Object>> resendAdminPasswordChangeOtp() {
 
         String adminEmail = SecurityContextHolder.getContext().getAuthentication().getName();
 
@@ -167,7 +167,7 @@ public class AdminController {
     }
 
     @PostMapping("/resend-email-change-otp")
-    public ResponseEntity<Map<String, Object>> resendEmailOtp() {
+    public ResponseEntity<Map<String, Object>> resendAdminEmailOtp() {
 
         String adminEmail = SecurityContextHolder.getContext().getAuthentication().getName();
 
@@ -180,7 +180,7 @@ public class AdminController {
     }
 
     @PostMapping("/change-admin-password/initiate")
-    public ResponseEntity<Map<String, Object>> initiatePasswordChange(@Valid @RequestBody PasswordChangeRequest request) {
+    public ResponseEntity<Map<String, Object>> initiateAdminPasswordChange(@Valid @RequestBody PasswordChangeRequest request) {
 
         adminService.initiateAdminPasswordChange(request);
 
@@ -189,7 +189,7 @@ public class AdminController {
         return ResponseEntity.ok(response);
     }
     @PostMapping("/change-admin-password/verify")
-    public ResponseEntity<Map<String, Object>> verifyPasswordChange(@Valid @RequestBody PasswordVerificationRequest request) {
+    public ResponseEntity<Map<String, Object>> verifyAdminPasswordChange(@Valid @RequestBody PasswordVerificationRequest request) {
 
         adminService.validateAdminPasswordChange(request);
 
@@ -198,7 +198,7 @@ public class AdminController {
         return ResponseEntity.ok(response);
     }
     @PostMapping("/change-admin-email/initiate")
-    public ResponseEntity<Map<String, Object>> initiateEmailChange(@Valid @RequestBody AdminEmailChangeRequest request) {
+    public ResponseEntity<Map<String, Object>> initiateAdminEmailChange(@Valid @RequestBody AdminEmailChangeRequest request) {
 
         adminService.initiateAdminEmailChange(request);
 
@@ -207,7 +207,7 @@ public class AdminController {
         return ResponseEntity.ok(response);
     }
     @PostMapping("/change-admin-email/verify")
-    public ResponseEntity<Map<String, Object>> verifyEmailChange(@Valid @RequestBody AdminEmailVerificationRequest request) {
+    public ResponseEntity<Map<String, Object>> verifyAdminEmailChange(@Valid @RequestBody AdminEmailVerificationRequest request) {
 
         adminService.validateAdminEmailChange(request);
 
@@ -300,52 +300,59 @@ public class AdminController {
         return ResponseEntity.ok(Map.of("message", "User account has been successfully reactivated."));
     }
 
+    @GetMapping("/emergency/dashboard")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<EmergencyDashboardResponse> getEmergencyDashboard() {
+        return ResponseEntity.ok(emergencyResourceService.getDashboardData());
+    }
+
     @PostMapping("/resources")
-    public ResponseEntity<EmergencyResource> createResource(@Valid @RequestBody EmergencyResource resource) {
+    public ResponseEntity<EmergencyDashboardResponse.ResourceDTO> createResource(@Valid @RequestBody EmergencyDashboardResponse.ResourceDTO resource) {
         String currentAdminEmail = SecurityContextHolder.getContext().getAuthentication().getName();
-        EmergencyResource saved = adminService.addResource(resource, currentAdminEmail);
+        EmergencyDashboardResponse.ResourceDTO saved = emergencyResourceService.addResource(resource, currentAdminEmail);
         return ResponseEntity.ok(saved);
     }
 
     @GetMapping("/resources")
     public ResponseEntity<List<EmergencyResource>> getAllResources() {
-        // Any logged-in admin can view the list of resources
-        return ResponseEntity.ok(adminService.getAllEmergencyResources());
+        return ResponseEntity.ok(emergencyResourceService.getAllEmergencyResources());
     }
 
     @PutMapping("/resources/{id}")
-    public ResponseEntity<EmergencyResource> updateResource(
+    public ResponseEntity<EmergencyDashboardResponse.ResourceDTO> updateResource(
             @PathVariable Long id,
-            @Valid @RequestBody EmergencyResource resource) {
+            @Valid @RequestBody EmergencyDashboardResponse.ResourceDTO resource) {
         String currentAdminEmail = SecurityContextHolder.getContext().getAuthentication().getName();
-        EmergencyResource updated = adminService.updateEmergencyResource(id, resource, currentAdminEmail);
+        EmergencyDashboardResponse.ResourceDTO updated = emergencyResourceService.updateEmergencyResource(id, resource, currentAdminEmail);
         return ResponseEntity.ok(updated);
     }
 
     @DeleteMapping("/resources/{id}")
     public ResponseEntity<Map<String, String>> deleteResource(@PathVariable Long id) {
         String currentAdminEmail = SecurityContextHolder.getContext().getAuthentication().getName();
-        adminService.deleteEmergencyResource(id, currentAdminEmail);
+        emergencyResourceService.deleteEmergencyResource(id, currentAdminEmail);
         return ResponseEntity.ok(Map.of("message", "Emergency resource deleted successfully."));
     }
 
-    @GetMapping
-    public ResponseEntity<UserManagementResponseDTO> getUsers(
+    @GetMapping("/users")
+    //Endpoint for User Management Dashboard
+    public ResponseEntity<UserManagementResponseDTO> getDashboardUsers(
             @RequestParam(required = false) String search,
-            @RequestParam(required = false, defaultValue = "ALL") String status) {
-
-        return ResponseEntity.ok(adminService.getFilteredData(search, status));
+            @RequestParam(required = false, defaultValue = "ALL") String status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        UserManagementResponseDTO response = adminService.getFilteredData(
+                search, status, page, size
+        );
+        return ResponseEntity.ok(response);
     }
 
-    @PostMapping("/broadcast")
-    public ResponseEntity<String> sendBroadcast(@RequestBody BroadcastEventDTO request, @AuthenticationPrincipal Admin currentAdmin) {
-        notificationService.triggerBroadcast(
-                request.getTitle(),
-                request.getMessage(),
-                request.getSegment(),
-                currentAdmin.getAdminEmail()
-        );
-        return ResponseEntity.ok("Broadcast successfully queued for distribution.");
+    @GetMapping("/anaytics")
+    @PreAuthorize("hasRole('ADMIN')")
+    //Endpoint for the Analytics dashboard
+    public ResponseEntity<AdminAnalyticsResponse> getAnalytics() {
+        return ResponseEntity.ok(adminAnalyticsService.getDashboardAnalytics());
     }
 
     private ResponseCookie generateSecureCookie(String refreshToken) {

@@ -19,7 +19,7 @@ public class AiTelemetryController {
     public ResponseEntity<AiTelemetryDashboardResponse> getTelemetryDashboard() {
 
         // 1. Instantly fetches the heavy metrics from Redis RAM
-        AiTelemetryDashboardResponse response = aiTelemetryService.getCachedMetrics();
+        AiTelemetryDashboardResponse response = aiTelemetryService.getAiDashboardMetrics();
 
         // 2. Performs a live, real-time ping to the AI server
         ProviderStatus liveStatus = aiTelemetryService.checkProviderHealth();

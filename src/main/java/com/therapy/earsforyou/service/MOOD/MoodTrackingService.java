@@ -45,16 +45,6 @@ public class MoodTrackingService {
         return savedEntry;
     }
 
-    public List<MoodEntry> getWeeklyAnalytics(String email) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new BadRequestException("User not found"));
-
-        // Calculate exactly 7 days ago from right now
-        LocalDateTime sevenDaysAgo = LocalDateTime.now().minusDays(7);
-
-        return moodEntryRepository.findUserAnalyticsForTimeframe(user, sevenDaysAgo);
-    }
-
     public int calculateCurrentStreak(String email) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new BadRequestException("User not found"));

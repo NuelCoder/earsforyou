@@ -1,7 +1,7 @@
 package com.therapy.earsforyou.service.LOGOUT;
 
+import com.therapy.earsforyou.service.LOGIN.SessionTrackerService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
@@ -16,6 +16,8 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class LogoutService {
     private final StringRedisTemplate redisTemplate;
+    private final SessionTrackerService sessionTrackerService;
+
     private static final String BLACKLIST_PREFIX = "jwt_blacklist:";
 
     public void logout(String token, long tokenExpiryEpochSeconds){
@@ -33,6 +35,9 @@ public class LogoutService {
                     Duration.ofSeconds(remainingTimeSeconds)
             );
         }
+
+        String email = authentication.getName();
+        sessionTrackerService.killSession(email);
     }
 
     public boolean isTokenBlacklisted(String token) {

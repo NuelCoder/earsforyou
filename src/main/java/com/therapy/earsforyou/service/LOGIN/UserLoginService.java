@@ -12,6 +12,7 @@ import com.therapy.earsforyou.service.REFRESHTOKEN.RefreshTokenService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -27,17 +28,36 @@ public class UserLoginService {
     private final AuthenticationManager authenticationManager;
     private final RefreshTokenService refreshTokenService;
     private final UserRepository userRepository;
+    private final LoginAttemptService loginAttemptService;
+    private final SessionTrackerService sessionTrackerService;
 
     @Transactional
     public AuthTokens loginUser(LoginRequest request){
+        String email = request.getUsername();
+
+        loginAttemptService.checkLoginAllowed(email);
+
+        sessionTrackerService.refreshSession(email);
+
         User user = userRepository.findAnyByEmailIncludingDeleted(request.getUsername())
                 .orElseThrow(() -> new RuntimeException("Invalid credentials"));
 
         recoverUserAccount(user);
 
-        Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(request.getUsername(),request.getPassword())
-        );
+        Authentication authentication;
+        try {
+            // Attempt standard authentication
+            authentication = authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(email, request.getPassword())
+            );
+        } catch (Exception e) {
+            // 3. FAILED: Register the failure and throw a BadCredentialsException
+            loginAttemptService.registerFailedLogin(email);
+            throw new BadCredentialsException("Invalid email or password.");
+        }
+
+        loginAttemptService.registerSuccessfulLogin(email);
+
         UserDetails userDetails =(UserDetails)authentication.getPrincipal();
 
         String accessToken = jwtUtil.generateToken(userDetails);

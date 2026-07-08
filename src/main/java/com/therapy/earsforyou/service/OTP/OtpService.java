@@ -5,6 +5,7 @@ import com.therapy.earsforyou.repositories.AdminRepository;
 import com.therapy.earsforyou.repositories.PendingAdminRepository;
 import com.therapy.earsforyou.repositories.PendingUserRepository;
 import com.therapy.earsforyou.repositories.UserRepository;
+import com.therapy.earsforyou.service.SYSTEMCONFIGURATION.SystemConfigurationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
@@ -26,16 +27,24 @@ public class OtpService {
     private final AdminRepository adminRepository;
     private final PendingUserRepository pendingUserRepository;
     private final PendingAdminRepository pendingAdminRepository;
+    private final SystemConfigurationService configService;
 
 
     private static final String OTP_KEY = "otp:";
     private static final String ATTEMPT_KEY = "otp_attempts:";
     private static final String COOLDOWN_KEY = "otp_cooldown:";
 
+    private int getOtpExpiryMinutes() {
+        return Integer.parseInt(configService.getSetting("otp_expiry_minutes", "10"));
+    }
 
-    private final int OTP_EXPIRY_MINUTES = 10;
-    private final int OTP_COOLDOWN_SECONDS = 60;
-    private final int MAX_ATTEMPTS = 5;
+    private int getMaxAttempts() {
+        return Integer.parseInt(configService.getSetting("otp_max_attempts", "3"));
+    }
+
+    private int getOtpLength() {
+        return Integer.parseInt(configService.getSetting("otp_length", "6"));
+    }
 
     public String generateRegistrationOTP(String email){
         if (pendingUserRepository.findByEmail(email).isEmpty()){
@@ -65,9 +74,6 @@ public class OtpService {
     }
 
     public String generateEmailChangeOTP(String email){
-        if (userRepository.findByEmail(email).isEmpty()){
-            throw new BadRequestException("No user found for this email: " + email);
-        }
         return createAndStoreOtp(email);
     }
 
@@ -177,13 +183,22 @@ public class OtpService {
     private String createAndStoreOtp(String email){
         checkCooldown(email);
 
-        String otp = String.valueOf(new SecureRandom().nextInt(900000) + 100000);
-        redisTemplate.opsForValue().set(OTP_KEY + email, hashOtp(otp), Duration.ofMinutes(OTP_EXPIRY_MINUTES));
-        redisTemplate.opsForValue().set(COOLDOWN_KEY + email, "true", Duration.ofSeconds(OTP_COOLDOWN_SECONDS));
-        redisTemplate.opsForValue().set(ATTEMPT_KEY + email, "0", Duration.ofMinutes(OTP_EXPIRY_MINUTES));
+        // Dynamically generate OTP based on config
+        int length = getOtpLength();
+        int min = (int) Math.pow(10, length - 1);
+        int max = (int) Math.pow(10, length) - 1;
+        String otp = String.valueOf(new SecureRandom().nextInt(max - min + 1) + min);
+
+        // Fetch dynamic expiry for Redis
+        int expiryMinutes = getOtpExpiryMinutes();
+
+        redisTemplate.opsForValue().set(OTP_KEY + email, hashOtp(otp), Duration.ofMinutes(expiryMinutes));
+        redisTemplate.opsForValue().set(COOLDOWN_KEY + email, "true", Duration.ofSeconds(60));
+        redisTemplate.opsForValue().set(ATTEMPT_KEY + email, "0", Duration.ofMinutes(expiryMinutes));
 
         return otp;
     }
+
 
     private void checkCooldown(String email){
         if (redisTemplate.hasKey(COOLDOWN_KEY + email)){
@@ -196,13 +211,14 @@ public class OtpService {
         if (Objects.isNull(storedHash)){
             return false;
         }
-        // Checks attempts
+
+        // Checks attempts dynamically
         Long attempts = redisTemplate.opsForValue().increment(ATTEMPT_KEY + email);
-        if (Objects.nonNull(attempts) && attempts > MAX_ATTEMPTS){
+        if (Objects.nonNull(attempts) && attempts > getMaxAttempts()){
             clearOtp(email);
             throw new BadRequestException("Too many failed attempts. Please request a new OTP");
         }
-        //Checks validity
+
         boolean isValid = constantTimeEquals(storedHash, hashOtp(otp));
         if (isValid) {
             clearOtp(email);

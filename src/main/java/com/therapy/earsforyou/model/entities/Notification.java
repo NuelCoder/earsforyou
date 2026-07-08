@@ -37,6 +37,9 @@ public class Notification {
     @Column(nullable = false)
     private boolean isRead = false;
 
+    @Column(name = "action_url")
+    private String actionUrl;
+
     @CreationTimestamp
     @Column(updatable = false)
     private LocalDateTime createdAt;

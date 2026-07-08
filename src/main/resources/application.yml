@@ -10,23 +10,38 @@ spring:
     hikari:
       maximum-pool-size: 5
       minimum-idle: 2
+      connection-timeout: 60000   # Give the DB 60 seconds to wake up and respond
+      max-lifetime: 900000        # Force close connections after 15 mins so they don't go stale
+      keepalive-time: 30000       # Send a network heartbeat every 30s to prevent ISP drops
 
   jpa:
     hibernate:
-      ddl-auto: none
+      ddl-auto: update
     show-sql: true
     properties:
       hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
         format_sql: true
 
-data:
-  redis:
-    url: ${REDIS_URL:redis://localhost:6379}
+  data:
+    redis:
+      url: ${REDIS_URL:redis://localhost:6379}
+
+  # GLOBAL KAFKA SETTINGS (Applies to both local and Render)
+  kafka:
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+    consumer:
+      group-id: therapy-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "com.therapy.earsforyou.model.dtos"
 
   ai:
     ollama:
-      base-url: http://localhost:11434
+      base-url: ${OLLAMA_URL:http://localhost:11434}
       chat:
         options:
           model: llama3
@@ -61,16 +76,6 @@ spring:
       on-profile: dev
   kafka:
     bootstrap-servers: localhost:9092
-    producer:
-      key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
-    consumer:
-      group-id: therapy-group
-      auto-offset-reset: earliest
-      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
-      properties:
-        spring.json.trusted.packages: "com.therapy.earsforyou.model.dtos"
 
 # --- PRODUCTION (RENDER) SETTINGS ---
 ---
@@ -82,16 +87,7 @@ spring:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVER}
     listener:
       missing-topics-fatal: false
-    producer:
-      key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
-    consumer:
-      group-id: therapy-group
-      auto-offset-reset: earliest
-      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
-      properties:
-        spring.json.trusted.packages: "com.therapy.earsforyou.model.dtos"
-        security.protocol: SASL_SSL
-        sasl.mechanism: PLAIN
-        sasl.jaas.config: "org.apache.kafka.common.security.plain.PlainLoginModule required username='${KAFKA_API_KEY}' password='${KAFKA_API_SECRET}';"
+    properties:
+      security.protocol: SASL_SSL
+      sasl.mechanism: PLAIN
+      sasl.jaas.config: "org.apache.kafka.common.security.plain.PlainLoginModule required username='${KAFKA_API_KEY}' password='${KAFKA_API_SECRET}';"

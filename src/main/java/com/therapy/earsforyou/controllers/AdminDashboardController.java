@@ -24,7 +24,7 @@ public class AdminDashboardController {
 
     @GetMapping
     public ResponseEntity<DashboardMetricsDTO> getDashboardOverview(){
-        DashboardMetricsDTO metrics = adminDashboardService.getPlatformMetrics();
+        DashboardMetricsDTO metrics = adminDashboardService.getMainDashboard();
         return ResponseEntity.ok(metrics);
     }
 

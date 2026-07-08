@@ -16,5 +16,20 @@ public class UserManagementResponseDTO {
     private long activeUsers;
     private long suspendedUsers;
 
-    private List<UserProfileResponse> users;
+    private List<UserDetails> users;
+    private int currentPage;
+    private int totalPages;
+    private long totalItems;
+
+    @Data
+    @Builder
+    public static class UserDetails {
+        private String id;
+        private String name;
+        private String email;
+        private String role;
+        private String status;
+        private String createdAt;
+        private String lastLogin;
+    }
 }

@@ -4,7 +4,9 @@ import com.therapy.earsforyou.enums.TargetSegment;
 import com.therapy.earsforyou.model.dtos.BroadcastEventDTO;
 import com.therapy.earsforyou.model.dtos.NotificationDashboardResponse;
 import com.therapy.earsforyou.model.entities.Notification;
+import com.therapy.earsforyou.model.entities.SystemAuditLogs;
 import com.therapy.earsforyou.repositories.NotificationRepository;
+import com.therapy.earsforyou.repositories.SystemAuditLogRepository;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,13 +23,17 @@ import java.util.stream.Collectors;
 public class NotificationDashboardService {
     private final NotificationRepository notificationRepository;
     private final KafkaTemplate<String, BroadcastEventDTO> kafkaTemplate;
+    private final SystemAuditLogRepository systemAuditLogRepository;
+
     private static Logger log = LoggerFactory.getLogger(NotificationDashboardService.class);
 
     @Cacheable(value = "notification_dashboard")
     public NotificationDashboardResponse getNotificationDashboard() {
 
         // 1. Fetch the history of all sent broadcasts
-        List<Notification> rawHistory = notificationRepository.findAll();
+        List<SystemAuditLogs> rawHistory = systemAuditLogRepository.findAll().stream()
+                .filter(log -> "Initiated Platform Broadcast".equals(log.getAction()))
+                .collect(Collectors.toList());
 
         // 2. Map them for the UI table
         List<NotificationDashboardResponse.NotificationItem> tableItems = rawHistory.stream()
@@ -35,9 +41,13 @@ public class NotificationDashboardService {
                 .collect(Collectors.toList());
 
         // 3. Calculate metrics for the summary cards
-        long total = notificationRepository.count();
-        long allUsersCount = notificationRepository.countByTargetSegment(TargetSegment.ALL_USERS);
-        long reEngagementCount = notificationRepository.countByTargetSegment(TargetSegment.RE_ENGAGEMENT);
+        long total = rawHistory.size();
+        long allUsersCount = rawHistory.stream()
+                .filter(log -> "Segment: ALL_USERS".equals(log.getTarget()))
+                .count();
+        long reEngagementCount = rawHistory.stream()
+                .filter(log -> "Segment: RE_ENGAGEMENT".equals(log.getTarget()))
+                .count();
 
         // 4. Return the complete dashboard package
         return NotificationDashboardResponse.builder()
@@ -64,13 +74,16 @@ public class NotificationDashboardService {
         log.info("📢 Broadcast event dispatched to Kafka for segment: {}", segment);
     }
 
-    private NotificationDashboardResponse.NotificationItem mapToTableItem(Notification notification) {
+    private NotificationDashboardResponse.NotificationItem mapToTableItem(SystemAuditLogs auditLog) {
+        String rawTarget = auditLog.getTarget();
+        String cleanSegment = (rawTarget != null) ? rawTarget.replace("Segment: ", "") : "UNKNOWN";
+
         return NotificationDashboardResponse.NotificationItem.builder()
-                .formattedId(String.format("notif_%03d", notification.getId())) // Formats ID 1 as "notif_001"
-                .title(notification.getTitle())
-                .message(notification.getMessage())
-                .segment(notification.getTargetSegment().name())
-                .sentAt(notification.getCreatedAt())
+                .formattedId(String.format("notif_%03d", auditLog.getId()))
+                .title("Broadcast Event")
+                .message("Sent by: " + auditLog.getAdminEmail())
+                .segment(cleanSegment)
+                .sentAt(auditLog.getTimestamp())
                 .build();
     }
 }

@@ -1,8 +1,10 @@
 package com.therapy.earsforyou.controllers;
 
 import com.therapy.earsforyou.exceptions.BadRequestException;
+import com.therapy.earsforyou.model.dtos.SystemSettingsDTO;
 import com.therapy.earsforyou.service.SYSTEMCONFIGURATION.SystemConfigurationService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -20,40 +22,8 @@ public class AdminSettingController {
 
     private final SystemConfigurationService configService;
 
-    /**
-     * 1. GET ALL SETTINGS
-     * Called by the frontend when the Admin opens the "Settings" page.
-     * Returns a JSON object of all current system rules.
-     */
-    @GetMapping
-    public ResponseEntity<Map<String, String>> getAllSettings() {
-        Map<String, String> currentSettings = configService.getAllSettings();
-        return ResponseEntity.ok(currentSettings);
-    }
-
-    /**
-     * 2. UPDATE SETTINGS (PATCH)
-     * Called when the Admin clicks "Save Changes".
-     * PATCH is used because they might only be updating 1 or 2 settings out of 10.
-     */
-    @PatchMapping
-    public ResponseEntity<Map<String, Object>> updateSettings(@RequestBody Map<String, String> updates) {
-
-        String adminEmail = SecurityContextHolder.getContext().getAuthentication().getName();
-
-        if (updates == null || updates.isEmpty()) {
-            throw new BadRequestException("No settings provided for update.");
-        }
-
-        // Loop through the JSON payload and update Redis instantly, passing the adminEmail!
-        updates.forEach((key, value) -> configService.updateSetting(key, value, adminEmail));
-
-        Map<String, Object> response = new HashMap<>();
-        response.put("message", "System settings updated successfully. Changes are now live.");
-        response.put("updatedKeys", updates.keySet());
-
-        return ResponseEntity.ok(response);
-    }
+    @Value("${EMAIL_APIKEY:}")
+    private String envBrevoApiKey;
 
     /**
      * 3. RESET A SETTING TO DEFAULT (DELETE)
@@ -71,5 +41,101 @@ public class AdminSettingController {
         Map<String, Object> response = new HashMap<>();
         response.put("message", "Setting '" + key + "' has been reset to system default.");
         return ResponseEntity.ok(response);
+    }
+
+    @GetMapping
+    public ResponseEntity<SystemSettingsDTO> getSettings() {
+        // Fetch the raw flat map from Redis
+        Map<String, String> raw = configService.getAllSettings();
+
+        // Build the nested UI structure using safe parsing fallbacks
+        SystemSettingsDTO response = SystemSettingsDTO.builder()
+                .apiConfiguration(SystemSettingsDTO.ApiConfiguration.builder()
+                        .baseUrl(raw.getOrDefault("api_base_url", "https://api.earsfor.you"))
+                        .apiVersion(raw.getOrDefault("api_version", "v1"))
+                        .rateLimitPerMinute(Integer.parseInt(raw.getOrDefault("api_rate_limit_per_minute", "120")))
+                        .timeoutMs(Integer.parseInt(raw.getOrDefault("api_timeout_ms", "5000")))
+                        .build())
+                .emailConfiguration(SystemSettingsDTO.EmailConfiguration.builder()
+                        .apiKey(maskApiKey(raw.getOrDefault("email_api_key", envBrevoApiKey))) // Masked for security on the frontend!
+                        .senderEmail(raw.getOrDefault("email_sender_email", "badejoiseoluwa@gmail.com"))
+                        .senderName(raw.getOrDefault("email_sender_name", "EarsForYou"))
+                        .build())
+                .otpConfiguration(SystemSettingsDTO.OtpConfiguration.builder()
+                        .otpLength(Integer.parseInt(raw.getOrDefault("otp_length", "6")))
+                        .otpExpiryMinutes(Integer.parseInt(raw.getOrDefault("otp_expiry_minutes", "10")))
+                        .maxAttempts(Integer.parseInt(raw.getOrDefault("otp_max_attempts", "3")))
+                        .deliveryChannel(raw.getOrDefault("otp_delivery_channel", "EMAIL"))
+                        .build())
+                .securitySettings(SystemSettingsDTO.SecuritySettings.builder()
+                        .jwtExpiryMinutes(Integer.parseInt(raw.getOrDefault("jwt_expiry_minutes", "60")))
+                        .refreshTokenExpiryDays(Integer.parseInt(raw.getOrDefault("jwt_refresh_expiry_days", "7")))
+                        .maxLoginAttempts(Integer.parseInt(raw.getOrDefault("security_max_login_attempts", "5")))
+                        .sessionTimeoutMinutes(Integer.parseInt(raw.getOrDefault("session_timeout_minutes", "30")))
+                        .mfaEnabled(Boolean.parseBoolean(raw.getOrDefault("security_mfa_enabled", "true")))
+                        .ipWhitelistEnabled(Boolean.parseBoolean(raw.getOrDefault("security_ip_whitelist_enabled", "false")))
+                        .build())
+                .build();
+
+        return ResponseEntity.ok(response);
+    }
+
+    @PatchMapping
+    public ResponseEntity<Map<String, Object>> updateSettings(@RequestBody SystemSettingsDTO updates) {
+        String adminEmail = SecurityContextHolder.getContext().getAuthentication().getName();
+
+        if (updates == null) {
+            throw new BadRequestException("No settings provided for update.");
+        }
+
+        // Flatten the DTO back into Redis key-value pairs
+        Map<String, String> flatUpdates = new HashMap<>();
+
+        if (updates.getApiConfiguration() != null) {
+            flatUpdates.put("api_base_url", updates.getApiConfiguration().getBaseUrl());
+            flatUpdates.put("api_version", updates.getApiConfiguration().getApiVersion());
+            flatUpdates.put("api_rate_limit_per_minute", String.valueOf(updates.getApiConfiguration().getRateLimitPerMinute()));
+            flatUpdates.put("api_timeout_ms", String.valueOf(updates.getApiConfiguration().getTimeoutMs()));
+        }
+
+        if (updates.getEmailConfiguration() != null) {
+            // Only update the API key if the admin actually typed a new one (ignoring the "*********" mask)
+            if (updates.getEmailConfiguration().getApiKey() != null && !updates.getEmailConfiguration().getApiKey().contains("********")) {
+                flatUpdates.put("email_api_key", updates.getEmailConfiguration().getApiKey());
+            }
+            flatUpdates.put("email_sender_email", updates.getEmailConfiguration().getSenderEmail());
+            flatUpdates.put("email_sender_name", updates.getEmailConfiguration().getSenderName());
+        }
+
+        if (updates.getOtpConfiguration() != null) {
+            flatUpdates.put("otp_length", String.valueOf(updates.getOtpConfiguration().getOtpLength()));
+            flatUpdates.put("otp_expiry_minutes", String.valueOf(updates.getOtpConfiguration().getOtpExpiryMinutes()));
+            flatUpdates.put("otp_max_attempts", String.valueOf(updates.getOtpConfiguration().getMaxAttempts()));
+            flatUpdates.put("otp_delivery_channel", updates.getOtpConfiguration().getDeliveryChannel());
+        }
+
+        if (updates.getSecuritySettings() != null) {
+            flatUpdates.put("jwt_expiry_minutes", String.valueOf(updates.getSecuritySettings().getJwtExpiryMinutes()));
+            flatUpdates.put("jwt_refresh_expiry_days", String.valueOf(updates.getSecuritySettings().getRefreshTokenExpiryDays()));
+            flatUpdates.put("security_max_login_attempts", String.valueOf(updates.getSecuritySettings().getMaxLoginAttempts()));
+            flatUpdates.put("session_timeout_minutes", String.valueOf(updates.getSecuritySettings().getSessionTimeoutMinutes()));
+            flatUpdates.put("security_mfa_enabled", String.valueOf(updates.getSecuritySettings().isMfaEnabled()));
+            flatUpdates.put("security_ip_whitelist_enabled", String.valueOf(updates.getSecuritySettings().isIpWhitelistEnabled()));
+        }
+
+        // Clean out any null values just in case the frontend didn't send a full object
+        flatUpdates.values().removeIf(java.util.Objects::isNull);
+
+        // Instantly push to Redis and create Audit Logs
+        flatUpdates.forEach((key, value) -> configService.updateSetting(key, value, adminEmail));
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("message", "System settings updated successfully. Changes are now live.");
+        return ResponseEntity.ok(response);
+    }
+
+    private String maskApiKey(String key) {
+        if (key == null || key.length() <= 8) return "";
+        return key.substring(0, 4) + "****************" + key.substring(key.length() - 4);
     }
 }

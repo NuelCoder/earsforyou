@@ -14,6 +14,8 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+
 
 @Service
 @RequiredArgsConstructor
@@ -23,12 +25,11 @@ public class UserDashboardService {
     private final MoodTrackingService moodTrackingService;
     private final AffirmationService affirmationService;
 
-    @Cacheable(value = "user_dashboard", key = "#email")
-    public UserDashboardResponse getDashboardData(String email){
+    public UserDashboardResponse getDashboardData(String email) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new BadRequestException("User not found"));
 
-        String greeting = generateDynamicGreeting(user.getName());
+        String greeting = generateDynamicGreeting(user.getName(), user.getCountry());
 
         int streak = moodTrackingService.calculateCurrentStreak(email);
 
@@ -52,21 +53,39 @@ public class UserDashboardService {
                 .greeting(greeting)
                 .dailyAffirmation(dailyAffirmations)
                 .currentStreak(streak)
-                .latestMood(cleanMood) // Pass the clean DTO here
+                .latestMood(cleanMood)
                 .build();
     }
 
-    private String generateDynamicGreeting(String name){
+    private String generateDynamicGreeting(String name, String country) {
+        ZoneId userZone = getZoneIdFromCountry(country);
         int hour = LocalDateTime.now().getHour();
-        if (hour >= 6 && hour < 12){
+        if (hour >= 6 && hour < 12) {
             return "Good Morning, " + name;
         } else if (hour >= 12 && hour < 17) {
             return "Good Afternoon, " + name;
         } else if (hour >= 17 && hour < 22) {
             return "Good Evening, " + name;
-        }
-        else {
+        } else {
             return "Time to rest, " + name;
         }
+    }
+
+    private ZoneId getZoneIdFromCountry(String country) {
+        if (country == null || country.trim().isEmpty()) {
+            return ZoneId.of("Africa/Lagos"); // Default fallback
+        }
+
+        return switch (country.toLowerCase().trim()) {
+            case "nigeria" -> ZoneId.of("Africa/Lagos");
+            case "brazil", "brasil" -> ZoneId.of("America/Sao_Paulo"); // Covers the largest population center in Brazil
+            case "singapore" -> ZoneId.of("Asia/Singapore");
+            case "india" -> ZoneId.of("Asia/Kolkata");
+            case "united states", "usa", "us", "america" ->
+                    ZoneId.of("America/New_York"); // EST as a generic US fallback
+            case "united kingdom", "uk", "great britain", "england" -> ZoneId.of("Europe/London");
+            case "germany", "deutschland" -> ZoneId.of("Europe/Berlin");
+            default -> ZoneId.of("Africa/Lagos"); // Global fallback if they enter a country not on the list
+        };
     }
 }

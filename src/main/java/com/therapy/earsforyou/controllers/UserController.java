@@ -1,12 +1,11 @@
 package com.therapy.earsforyou.controllers;
 
 import com.therapy.earsforyou.model.dtos.*;
-import com.therapy.earsforyou.model.entities.Notification;
 import com.therapy.earsforyou.model.entities.PendingUser;
 import com.therapy.earsforyou.model.entities.User;
 import com.therapy.earsforyou.repositories.NotificationRepository;
 import com.therapy.earsforyou.security.JwtUtil;
-import com.therapy.earsforyou.service.NOTIFICATIONS.NotificationService;
+import com.therapy.earsforyou.service.NOTIFICATIONS.UserNotificationSettingsService;
 import com.therapy.earsforyou.service.PENDINGUSER.PendingUserService;
 import com.therapy.earsforyou.service.REFRESHTOKEN.RefreshTokenService;
 import com.therapy.earsforyou.service.SYSTEMCONFIGURATION.SystemConfigurationService;
@@ -16,13 +15,11 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -35,6 +32,7 @@ public class UserController {
     private final NotificationRepository notificationRepository;
     private final JwtUtil jwtUtil;
     private final RefreshTokenService refreshTokenService;
+    private final UserNotificationSettingsService userNotificationSettingsService;
 
     @Value("${app.cookie.secure:false}")
     private boolean isCookieSecure;
@@ -240,39 +238,6 @@ public class UserController {
         response.put("message", "A fresh OTP has been sent to your email.");
 
         return ResponseEntity.ok(response);
-    }
-
-    @GetMapping("/notifications")
-    public ResponseEntity<List<Notification>> getMyNotifications(
-            @AuthenticationPrincipal User currentUser) {
-
-        List<Notification> alerts = notificationRepository
-                .findByUserOrderByCreatedAtDesc(currentUser);
-
-        return ResponseEntity.ok(alerts);
-    }
-
-    @GetMapping("/unread-count")
-    public ResponseEntity<Long> getUnreadCount(
-            @AuthenticationPrincipal User currentUser) {
-
-        long unread = notificationRepository.countByUserAndIsReadFalse(currentUser);
-        return ResponseEntity.ok(unread);
-    }
-
-    @PatchMapping("/{notificationId}/read")
-    public ResponseEntity<Void> markAsRead(
-            @PathVariable Long notificationId,
-            @AuthenticationPrincipal User currentUser) {
-
-        notificationRepository.findById(notificationId).ifPresent(notification -> {
-            if (notification.getUser().getUserId().equals(currentUser.getUserId())) {
-                notification.setRead(true);
-                notificationRepository.save(notification);
-            }
-        });
-
-        return ResponseEntity.ok().build();
     }
 
     private ResponseCookie generateSecureCookie(String refreshToken) {

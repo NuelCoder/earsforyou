@@ -11,6 +11,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import com.therapy.earsforyou.model.entities.User;
@@ -42,4 +43,36 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     long countByRole(Role role);
     long countBySuspendedFalseAndRole(Role role);
     long countBySuspendedTrueAndRole(Role role);
+    long countByDeletedFalse();
+    long countBySuspendedFalseAndDeletedFalse();
+    long countBySuspendedTrueAndDeletedFalse();
+
+
+    @Query("SELECT u FROM User u WHERE u.deleted = false " +
+            "AND (:search IS NULL OR LOWER(u.email) LIKE LOWER(CONCAT('%', :search, '%')) " +
+            "OR LOWER(u.name) LIKE LOWER(CONCAT('%', :search, '%'))) " +
+            "AND (:role IS NULL OR u.role = :role) " +
+            "AND (:isSuspended IS NULL OR u.suspended = :isSuspended)")
+    Page<User> searchAndFilterUsers(
+            @Param("search") String search,
+            @Param("role") Role role,
+            @Param("isSuspended") Boolean isSuspended,
+            Pageable pageable
+    );
+
+    @Query(value = "SELECT DATE(last_active_at) as logDate, COUNT(user_id) as activeCount " +
+            "FROM users " +
+            "WHERE last_active_at >= CURRENT_DATE - 7 " +
+            "GROUP BY DATE(last_active_at) " +
+            "ORDER BY logDate ASC",
+            nativeQuery = true)
+    List<Object[]> getDailyActiveUsersLast7Days();
+
+    @Query(value = "SELECT DATE(created_at) as regDate, COUNT(user_id) as regCount " +
+            "FROM users " +
+            "WHERE created_at >= CURRENT_DATE - 7 " +
+            "GROUP BY DATE(created_at) " +
+            "ORDER BY regDate ASC",
+            nativeQuery = true)
+    List<Object[]> getUserRegistrationsLast7Days();
 }

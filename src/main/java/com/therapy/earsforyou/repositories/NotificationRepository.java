@@ -4,6 +4,8 @@ import com.therapy.earsforyou.enums.TargetSegment;
 import com.therapy.earsforyou.model.entities.User;
 import com.therapy.earsforyou.model.entities.Notification;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -15,5 +17,8 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
 
     long countByTargetSegment(TargetSegment targetSegment);
 
-    long countByUserAndIsReadFalse(User user);
+    @Query("SELECT COUNT(n) FROM Notification n WHERE n.user = :user AND n.isRead = false")
+    long countUnreadNotifications(@Param("user") User user);
+
+    List<Notification> findByUserAndIsReadFalseOrderByCreatedAtDesc(User user);
 }

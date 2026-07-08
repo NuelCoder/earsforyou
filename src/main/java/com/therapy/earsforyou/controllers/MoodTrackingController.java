@@ -2,11 +2,14 @@ package com.therapy.earsforyou.controllers;
 
 import com.therapy.earsforyou.model.dtos.MoodEntryRequest;
 import com.therapy.earsforyou.model.dtos.MoodEntryResponse;
+import com.therapy.earsforyou.model.dtos.UserInsightsResponse;
 import com.therapy.earsforyou.model.entities.MoodEntry;
 import com.therapy.earsforyou.service.MOOD.MoodTrackingService;
+import com.therapy.earsforyou.service.USER.UserInsightsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,6 +22,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class MoodTrackingController {
     private final MoodTrackingService moodTrackingService;
+    private final UserInsightsService userInsightsService;
 
     // Endpoint to save a new mood/journal check-in
     @PostMapping("/log")
@@ -32,17 +36,9 @@ public class MoodTrackingController {
 
     // Endpoint to populate the frontend Emotional Analytics Dashboard
     @GetMapping("/analytics")
-    public ResponseEntity<List<MoodEntryResponse>> getWeeklyAnalytics() {
-
-        String currentEmail = SecurityContextHolder.getContext().getAuthentication().getName();
-
-        List<MoodEntry> analytics = moodTrackingService.getWeeklyAnalytics(currentEmail);
-
-        List<MoodEntryResponse> responseList = analytics.stream()
-                .map(this::mapToResponse)
-                .toList();
-
-        return ResponseEntity.ok(responseList);
+    @PreAuthorize("hasRole('USER')")
+    public ResponseEntity<UserInsightsResponse> getWeeklyAnalytics() {
+        return ResponseEntity.ok(userInsightsService.getWeeklyInsights());
     }
 
    // Endpoint to fetch the current check-in streak for the Home Dashboard

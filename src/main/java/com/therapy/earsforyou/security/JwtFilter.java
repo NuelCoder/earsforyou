@@ -1,5 +1,6 @@
 package com.therapy.earsforyou.security;
 
+import com.therapy.earsforyou.service.LOGIN.SessionTrackerService;
 import com.therapy.earsforyou.service.LOGOUT.LogoutService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -26,6 +27,7 @@ public class JwtFilter extends OncePerRequestFilter {
     private final UserDetailsService userDetailsService;
     private final LogoutService logoutService;
     private final RedisSecurityCache redisSecurityCache;
+    private final SessionTrackerService sessionTrackerService;
 
     @Override
     protected void doFilterInternal(
@@ -86,6 +88,16 @@ public class JwtFilter extends OncePerRequestFilter {
             }
 
             if (jwtUtil.isTokenValid(jwt, userDetails)) {
+                boolean isUser = userDetails.getAuthorities().stream()
+                        .anyMatch(a -> a.getAuthority().equals("ROLE_USER"));
+                if (isUser) {
+                    if (!sessionTrackerService.isSessionAlive(username)) {
+                        sendErrorResponse(response, HttpServletResponse.SC_UNAUTHORIZED, "Session expired due to inactivity. Please log in again.");
+                        return;
+                    }
+                }
+                sessionTrackerService.refreshSession(username);
+
                 UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(
                         userDetails, null, userDetails.getAuthorities()
                 );
