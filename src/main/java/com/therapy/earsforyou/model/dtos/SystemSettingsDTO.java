@@ -10,6 +10,14 @@ public class SystemSettingsDTO {
     private EmailConfiguration emailConfiguration;
     private OtpConfiguration otpConfiguration;
     private SecuritySettings securitySettings;
+    private AiConfiguration aiConfiguration;
+
+    @Data
+    @Builder
+    public static class AiConfiguration {
+        private boolean enableAiChat;
+        private String aiSystemPrompt;
+    }
 
     @Data
     @Builder

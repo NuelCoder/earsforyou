@@ -75,6 +75,10 @@ public class AdminSettingController {
                         .mfaEnabled(Boolean.parseBoolean(raw.getOrDefault("security_mfa_enabled", "true")))
                         .ipWhitelistEnabled(Boolean.parseBoolean(raw.getOrDefault("security_ip_whitelist_enabled", "false")))
                         .build())
+                .aiConfiguration(SystemSettingsDTO.AiConfiguration.builder()
+                        .enableAiChat(Boolean.parseBoolean(raw.getOrDefault("enable_ai_chat", "true")))
+                        .aiSystemPrompt(raw.getOrDefault("ai_system_prompt", "You are EarsForYou, an empathetic therapist. Validate the user's feelings and keep answers concise, warm, and supportive."))
+                        .build())
                 .build();
 
         return ResponseEntity.ok(response);
@@ -122,6 +126,12 @@ public class AdminSettingController {
             flatUpdates.put("security_mfa_enabled", String.valueOf(updates.getSecuritySettings().isMfaEnabled()));
             flatUpdates.put("security_ip_whitelist_enabled", String.valueOf(updates.getSecuritySettings().isIpWhitelistEnabled()));
         }
+
+        if (updates.getAiConfiguration() != null) {
+            flatUpdates.put("enable_ai_chat", String.valueOf(updates.getAiConfiguration().isEnableAiChat()));
+            flatUpdates.put("ai_system_prompt", updates.getAiConfiguration().getAiSystemPrompt());
+        }
+
 
         // Clean out any null values just in case the frontend didn't send a full object
         flatUpdates.values().removeIf(java.util.Objects::isNull);

@@ -2,6 +2,7 @@ package com.therapy.earsforyou.config;
 
 import com.therapy.earsforyou.security.JwtFilter;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -17,6 +18,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.util.Arrays;
 import java.util.List;
 
 @Configuration
@@ -26,6 +28,8 @@ import java.util.List;
 public class SecurityConfig {
     private final JwtFilter jwtFilter;
     private final AuthenticationProvider authenticationProvider;
+    @Value("${app.frontend.urls:http://localhost:5173,http://localhost:5174}")
+    private String frontendUrls;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception{
@@ -67,11 +71,9 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
 
-        // Set to your exact Vite development and Vercel production URLs
-        configuration.setAllowedOrigins(List.of(
-                "http://localhost:5173",        // Development
-                "https://earsforyou.vercel.app" // Production
-        ));
+        // 🚨 Split the comma-separated string to support BOTH the user and admin frontends
+        List<String> allowedOrigins = Arrays.asList(frontendUrls.split(","));
+        configuration.setAllowedOrigins(allowedOrigins);
 
         // Allow all structural HTTP methods including PATCH for settings
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));

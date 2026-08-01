@@ -30,4 +30,7 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long>{
 
     long countByUserAndRole(User user, Role role);
 
+    List<ChatMessage> findTop10ByUserOrderByTimestampDesc(User user);
+
+
 }

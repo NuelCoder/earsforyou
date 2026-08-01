@@ -39,18 +39,16 @@ spring:
       properties:
         spring.json.trusted.packages: "com.therapy.earsforyou.model.dtos"
 
-  ai:
-    ollama:
-      base-url: ${OLLAMA_URL:http://localhost:11434}
-      chat:
-        options:
-          model: llama3
-          temperature: 0.7
+huggingface:
+  endpoint:
+    url: ${HUGGINGFACE_URL:}
+  api:
+    key: ${HUGGINGFACE_TOKEN:}
 
-  brevo:
-    apiKey: ${EMAIL_APIKEY}
-    name: ${EMAIL_NAME}
-    senderEmail: ${EMAIL_SENDER_EMAIL}
+brevo:
+  apiKey: ${EMAIL_APIKEY}
+  name: ${EMAIL_NAME}
+  senderEmail: ${EMAIL_SENDER_EMAIL}
 
 server:
   port: 8080
