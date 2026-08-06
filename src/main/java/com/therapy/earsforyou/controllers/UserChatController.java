@@ -31,7 +31,6 @@ public class UserChatController {
 
         return ResponseEntity.ok(Map.of("reply", aiResponse));
     }
-
     @GetMapping("/history")
     @PreAuthorize("hasRole('USER')")
     public ResponseEntity<List<ChatHistoryDTO>> getHistory() {
@@ -50,7 +49,6 @@ public class UserChatController {
 
         return ResponseEntity.ok(dtos);
     }
-
     @GetMapping("/history/paginated")
     @PreAuthorize("hasRole('USER')")
     public ResponseEntity<Page<ChatMessage>> getHistoryPaginated(

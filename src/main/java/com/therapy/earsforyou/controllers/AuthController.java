@@ -64,9 +64,9 @@ public class AuthController {
     }
 
     @PostMapping("/forgot-password")
-    public ResponseEntity<Map<String, Object>> userForgotPassword(@RequestParam String email) {
+    public ResponseEntity<Map<String, Object>> userForgotPassword(@RequestBody Map<String, String> request) {
 
-        userService.initiateForgotPassword(email);
+        userService.initiateForgotPassword(request.get("email"));
 
         Map<String, Object> response = new HashMap<>();
         response.put("message", "An OTP has been sent to your inbox.");
@@ -74,9 +74,9 @@ public class AuthController {
     }
 
     @PostMapping("/forgot-admin-password")
-    public ResponseEntity<Map<String,Object>> adminForgotPassword(@RequestParam String adminEmail){
+    public ResponseEntity<Map<String,Object>> adminForgotPassword(@RequestBody Map<String, String> request){
 
-        adminService.initiateAdminForgotPassword(adminEmail);
+        adminService.initiateAdminForgotPassword(request.get("adminEmail"));
 
         Map<String,Object> response = new HashMap<>();
         response.put("message", "An OTP has been sent to your inbox.");
@@ -84,9 +84,9 @@ public class AuthController {
     }
 
     @PostMapping("/resend-forgotten-password-otp")
-    public ResponseEntity<Map<String, Object>> resendForgottenPasswordOtp(@RequestParam String email) {
+    public ResponseEntity<Map<String, Object>> resendForgottenPasswordOtp(@RequestBody Map<String, String> request) {
 
-        userService.resendForgotPasswordOTP(email);
+        userService.resendForgotPasswordOTP(request.get("email"));
 
         Map<String, Object> response = new HashMap<>();
         response.put("message", "A fresh OTP has been sent to your email.");
@@ -95,9 +95,9 @@ public class AuthController {
     }
 
     @PostMapping("/resend-admin-forgotten-password-otp")
-    public ResponseEntity<Map<String, Object>> resendAdminForgottenPasswordOtp(@RequestParam String adminEmail) {
+    public ResponseEntity<Map<String, Object>> resendAdminForgottenPasswordOtp(@RequestBody Map<String, String> request) {
 
-        adminService.resendAdminForgotPasswordOTP(adminEmail);
+        adminService.resendAdminForgotPasswordOTP(request.get("adminEmail"));
 
         Map<String, Object> response = new HashMap<>();
         response.put("message", "A fresh OTP has been sent to your email.");

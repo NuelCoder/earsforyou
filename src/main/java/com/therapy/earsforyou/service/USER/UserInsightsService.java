@@ -52,7 +52,7 @@ public class UserInsightsService {
     private List<UserInsightsResponse.DailyInsightPoint> processChartData(List<MoodEntry> entries) {
         if (entries == null || entries.isEmpty()) return new ArrayList<>();
 
-        DateTimeFormatter uiFormatter = DateTimeFormatter.ofPattern("MMM d"); // e.g., "Jul 2"
+        DateTimeFormatter uiFormatter = DateTimeFormatter.ISO_LOCAL_DATE;  // e.g., "Jul 2"
 
         // Group entries by their Date string
         Map<String, List<MoodEntry>> entriesByDate = entries.stream()

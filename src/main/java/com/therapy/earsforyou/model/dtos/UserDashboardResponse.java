@@ -9,5 +9,6 @@ public class UserDashboardResponse {
     private String greeting;
     private String dailyAffirmation;
     private int currentStreak;
+    private boolean loggedToday;
     private MoodEntryResponse latestMood;
 }

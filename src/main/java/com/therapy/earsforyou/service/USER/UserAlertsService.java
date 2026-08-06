@@ -20,11 +20,15 @@ public class UserAlertsService {
     private final NotificationRepository notificationRepository;
     private final UserRepository userRepository;
 
-    public List<NotificationDTO> getUnreadNotifications() {
+    public List<NotificationDTO> getNotifications(boolean fetchAll) {
         User user = getAuthenticatedUser();
 
-        // Fetch only unread notifications, newest first
-        List<Notification> alerts = notificationRepository.findByUserAndIsReadFalseOrderByCreatedAtDesc(user);
+        List<Notification> alerts;
+        if (fetchAll) {
+            alerts = notificationRepository.findByUserOrderByCreatedAtDesc(user);
+        } else {
+            alerts = notificationRepository.findByUserAndIsReadFalseOrderByCreatedAtDesc(user);
+        }
 
         return alerts.stream().map(this::mapToDTO).collect(Collectors.toList());
     }

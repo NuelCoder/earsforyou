@@ -1,5 +1,6 @@
 package com.therapy.earsforyou.service.LOGIN;
 
+import com.therapy.earsforyou.exceptions.BadCredentialsException;
 import com.therapy.earsforyou.model.dtos.AuthTokens;
 import com.therapy.earsforyou.model.dtos.LoginRequest;
 import com.therapy.earsforyou.security.JwtUtil;
@@ -7,7 +8,6 @@ import com.therapy.earsforyou.service.REFRESHTOKEN.RefreshTokenService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;

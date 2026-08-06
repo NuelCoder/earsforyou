@@ -192,9 +192,9 @@ public class UserController {
     }
 
     @PostMapping("/resend-registration-otp")
-    public ResponseEntity<Map<String, Object>> resendRegistrationOtp(@RequestParam String email) {
+    public ResponseEntity<Map<String, Object>> resendRegistrationOtp(@RequestBody Map<String, String> request) {
 
-        userService.resendRegistrationOtp(email);
+        userService.resendRegistrationOtp(request.get("email"));
 
         Map<String, Object> response = new HashMap<>();
         response.put("message", "A fresh OTP has been sent to your email.");
@@ -203,9 +203,9 @@ public class UserController {
     }
 
     @PostMapping("/resend-recovery-otp")
-    public ResponseEntity<Map<String, Object>> resendRecoveryOtp(@RequestParam String email) {
+    public ResponseEntity<Map<String, Object>> resendRecoveryOtp(@RequestBody Map<String, String> request) {
 
-        userService.resendRecoveryOTP(email);
+        userService.resendRecoveryOTP(request.get("email"));
 
         Map<String, Object> response = new HashMap<>();
         response.put("message", "A fresh OTP has been sent to your email.");

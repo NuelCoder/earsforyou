@@ -13,8 +13,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.ZonedDateTime;
 
 
 @Service
@@ -35,6 +37,9 @@ public class UserDashboardService {
 
         MoodEntry rawLatestMood = moodEntryRepository.findFirstByUserOrderByCreatedAtDesc(user);
 
+        boolean loggedToday = false;
+        ZoneId userZone = getZoneIdFromCountry(user.getCountry());
+
         MoodEntryResponse cleanMood = null;
         if (rawLatestMood != null) {
             cleanMood = MoodEntryResponse.builder()
@@ -45,6 +50,10 @@ public class UserDashboardService {
                     .energyLevel(rawLatestMood.getEnergyLevel())
                     .createdAt(rawLatestMood.getCreatedAt())
                     .build();
+
+            LocalDate localToday = ZonedDateTime.now(userZone).toLocalDate();
+            LocalDate logDate = rawLatestMood.getCreatedAt().atZone(userZone).toLocalDate();
+            loggedToday = localToday.equals(logDate);
         }
 
         String dailyAffirmations = affirmationService.getDailyAffirmations();
@@ -54,6 +63,7 @@ public class UserDashboardService {
                 .dailyAffirmation(dailyAffirmations)
                 .currentStreak(streak)
                 .latestMood(cleanMood)
+                .loggedToday(loggedToday)
                 .build();
     }
 

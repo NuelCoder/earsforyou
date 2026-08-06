@@ -19,6 +19,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
@@ -30,6 +31,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 
 @Entity
 @Data
+@Builder
 @Table(name = "users")
 @SQLRestriction("deleted = false")
 @AllArgsConstructor

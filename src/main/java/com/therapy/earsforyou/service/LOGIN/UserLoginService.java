@@ -2,6 +2,7 @@ package com.therapy.earsforyou.service.LOGIN;
 
 import com.therapy.earsforyou.exceptions.AccountPendingRecoveryException;
 import com.therapy.earsforyou.exceptions.AccountPermanentlyDeletedException;
+import com.therapy.earsforyou.exceptions.BadCredentialsException;
 import com.therapy.earsforyou.model.dtos.AuthTokens;
 import com.therapy.earsforyou.model.dtos.LoginRequest;
 import com.therapy.earsforyou.model.dtos.LoginResponse;
@@ -12,7 +13,6 @@ import com.therapy.earsforyou.service.REFRESHTOKEN.RefreshTokenService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;

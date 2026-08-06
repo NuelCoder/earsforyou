@@ -19,9 +19,11 @@ public class UserAlertsController {
 
     @GetMapping
     @PreAuthorize("hasRole('USER')")
-    // A full array of JSON objects (e.g., [ { title: "Check-in", message: "...", time: "..." } ])
-    public ResponseEntity<List<NotificationDTO>> getMyNotifications() {
-        return ResponseEntity.ok(userAlertsService.getUnreadNotifications());
+    public ResponseEntity<List<NotificationDTO>> getMyNotifications(
+            @RequestParam(defaultValue = "unread") String filter) {
+
+        boolean fetchAll = filter.equalsIgnoreCase("all");
+        return ResponseEntity.ok(userAlertsService.getNotifications(fetchAll));
     }
 
     @GetMapping("/unread-count")
@@ -34,7 +36,7 @@ public class UserAlertsController {
 
     @PatchMapping("/{id}/read")
     @PreAuthorize("hasRole('USER')")
-    public ResponseEntity<Map<String, String>> markNotificationAsRead(@PathVariable Long id) {
+    public ResponseEntity<Map<String, String>> markAsRead(@PathVariable Long id) {
         userAlertsService.markAsRead(id);
         return ResponseEntity.ok(Map.of("message", "Notification marked as read."));
     }

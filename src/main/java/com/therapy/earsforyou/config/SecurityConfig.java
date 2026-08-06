@@ -28,7 +28,8 @@ import java.util.List;
 public class SecurityConfig {
     private final JwtFilter jwtFilter;
     private final AuthenticationProvider authenticationProvider;
-    @Value("${app.frontend.urls:http://localhost:5173,http://localhost:5174}")
+
+    @Value("${app.frontend.urls:http://localhost:3000,http://localhost:5173,http://localhost:5174}")
     private String frontendUrls;
 
     @Bean
@@ -37,6 +38,7 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/", "/actuator/health").permitAll()
                         .requestMatchers("/api/v1/auth/user-login",
                                 "/api/v1/auth/admin-login",
                                 "/api/v1/auth/forgot-password",

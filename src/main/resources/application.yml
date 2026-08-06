@@ -10,9 +10,9 @@ spring:
     hikari:
       maximum-pool-size: 5
       minimum-idle: 2
-      connection-timeout: 60000   # Give the DB 60 seconds to wake up and respond
-      max-lifetime: 900000        # Force close connections after 15 mins so they don't go stale
-      keepalive-time: 30000       # Send a network heartbeat every 30s to prevent ISP drops
+      connection-timeout: 60000
+      max-lifetime: 900000
+      keepalive-time: 30000
 
   jpa:
     hibernate:
