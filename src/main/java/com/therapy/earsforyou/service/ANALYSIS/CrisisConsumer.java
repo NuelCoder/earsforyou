@@ -42,7 +42,7 @@ public class CrisisConsumer {
 
     private void triggerCrisisAlert(CrisisMessageDTO messageDTO) {
         log.error("!!! CRISIS DETECTED !!!");
-        log.error("Student Email: {}", messageDTO.getEmail());
+        log.error("User Email: {}", messageDTO.getEmail());
 
         // 1. Save alert to the crisis table for Admin audit
         crisisService.recordCrisis(messageDTO.getEmail(), messageDTO.getContent());
