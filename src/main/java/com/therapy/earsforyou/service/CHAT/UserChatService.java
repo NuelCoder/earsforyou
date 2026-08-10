@@ -168,7 +168,10 @@ public class UserChatService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new BadRequestException("User does not exist"));
 
+        List<ChatMessage> messages = chatMessageRepository.findTop50ByUserOrderByTimestampDesc(user);
+        Collections.reverse(messages);
+
         // Note: Make sure your repository has this method using "CreatedAt" or "Timestamp"
-        return chatMessageRepository.findTop50ByUserOrderByTimestampDesc(user);
+        return messages;
     }
 }
