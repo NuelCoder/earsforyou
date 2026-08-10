@@ -1,5 +1,6 @@
 package com.therapy.earsforyou.controllers;
 
+import com.therapy.earsforyou.enums.Role;
 import com.therapy.earsforyou.model.dtos.ChatHistoryDTO;
 import com.therapy.earsforyou.model.dtos.ChatRequestDTO;
 import com.therapy.earsforyou.model.entities.ChatMessage;
@@ -31,18 +32,19 @@ public class UserChatController {
 
         return ResponseEntity.ok(Map.of("reply", aiResponse));
     }
+
     @GetMapping("/history")
     @PreAuthorize("hasRole('USER')")
     public ResponseEntity<List<ChatHistoryDTO>> getHistory() {
         String email = SecurityContextHolder.getContext().getAuthentication().getName();
 
-        // Mapping Entities to DTOs for the Frontend
         List<ChatMessage> history = userChatService.getTop50ChatHistory(email);
 
+        // 🚨 THE FIX: Map Role.USER to "user" and Role.ADMIN (AI) to "assistant" in lowercase!
         List<ChatHistoryDTO> dtos = history.stream()
                 .map(msg -> ChatHistoryDTO.builder()
                         .content(msg.getContent())
-                        .role(msg.getRole().name())
+                        .role(msg.getRole() == Role.USER ? "user" : "assistant")
                         .timestamp(msg.getTimestamp())
                         .build())
                 .collect(Collectors.toList());
