@@ -5,14 +5,14 @@ import com.therapy.earsforyou.enums.RequestStatus;
 import com.therapy.earsforyou.model.dtos.AiTelemetryDashboardResponse;
 import com.therapy.earsforyou.model.entities.AiTelemetryLogs;
 import com.therapy.earsforyou.repositories.AiTelemetryLogRepository;
-import com.therapy.earsforyou.service.LOGOUT.LogoutService;
 import com.therapy.earsforyou.service.SYSTEMCONFIGURATION.SystemConfigurationService;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.cache.annotation.Cacheable;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -24,11 +24,16 @@ import java.util.Map;
 @Service
 @RequiredArgsConstructor
 public class AiTelemetryService {
-    private static Logger log = LoggerFactory.getLogger(AiTelemetryService.class);
+    private static final Logger log = LoggerFactory.getLogger(AiTelemetryService.class);
 
     private final AiTelemetryLogRepository aiTelemetryLogRepository;
-    private final RestTemplate restTemplate;
     private final SystemConfigurationService configService;
+    private final RestClient restClient = RestClient.create();
+
+    @Value("${huggingface.endpoint.url:}")
+    private String huggingFaceUrl;
+
+    private ProviderStatus liveProviderStatus = ProviderStatus.OPERATIONAL;
 
     // Called by ChatService after every AI generation
     public void recordAiInteraction(String modelName, long latencyMs, boolean isSuccess, String error) {
@@ -52,7 +57,7 @@ public class AiTelemetryService {
 
         // 2. Dynamic Status (Reads the global 'enable_ai_chat' kill-switch)
         boolean isAiEnabled = Boolean.parseBoolean(configService.getSetting("enable_ai_chat", "true"));
-        ProviderStatus status = (isAiEnabled && (checkProviderHealth() == ProviderStatus.OPERATIONAL))
+        ProviderStatus status = (isAiEnabled && (liveProviderStatus == ProviderStatus.OPERATIONAL))
                 ? ProviderStatus.OPERATIONAL : ProviderStatus.OFFLINE;
 
         // 3. Generate Timeline Chart Data (Last 7 days)
@@ -93,13 +98,27 @@ public class AiTelemetryService {
         return result;
     }
 
-    public ProviderStatus checkProviderHealth() {
+    @Scheduled(fixedRate = 180000)
+    public void backgroundProviderHealthCheck() {
+        if (huggingFaceUrl == null || huggingFaceUrl.isBlank()) {
+            liveProviderStatus = ProviderStatus.OFFLINE;
+            return;
+        }
+
         try {
-            String response = restTemplate.getForObject("http://localhost:11434/", String.class);
-            return (response != null) ? ProviderStatus.OPERATIONAL : ProviderStatus.OFFLINE;
+            // Strip the API path to just ping the base web page of your Space
+            String baseUrl = huggingFaceUrl.replace("/v1/chat/completions", "").trim();
+
+            restClient.get()
+                    .uri(baseUrl)
+                    .retrieve()
+                    .toBodilessEntity(); // We just care about the 200 OK status, not the HTML body
+
+            liveProviderStatus = ProviderStatus.OPERATIONAL;
+
         } catch (Exception e) {
-            log.error("AI Provider Health Check Failed: {}", e.getMessage());
-            return ProviderStatus.OFFLINE;
+            log.warn("Silently caught AI Provider health check failure: {}", e.getMessage());
+            liveProviderStatus = ProviderStatus.OFFLINE;
         }
     }
 }
