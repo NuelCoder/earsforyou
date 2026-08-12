@@ -26,7 +26,7 @@ public class SystemAuditLogs {
     @Column(nullable = false)
     private String action; // e.g., "SUSPENDED_USER", "ADDED_RESOURCE", "GENERATED_OTP"
 
-    @Column(columnDefinition = "TEXT")
+    @Column(nullable = false, columnDefinition = "TEXT")
     private String target; // e.g., "User ID: 45", "Resource: Samaritans"
 
     @CreationTimestamp
