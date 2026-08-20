@@ -1,5 +1,6 @@
 package com.therapy.earsforyou.service.CHAT;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.therapy.earsforyou.exceptions.BadRequestException;
 import com.therapy.earsforyou.service.SYSTEMCONFIGURATION.SystemConfigurationService;
 import org.springframework.beans.factory.annotation.Value;
@@ -19,6 +20,7 @@ public class HuggingFaceChatService implements ChatProvider {
 
     private final SystemConfigurationService configService;
     private final RestClient restClient;
+    private final ObjectMapper objectMapper;
 
     @Value("${huggingface.endpoint.url:}")
     private String huggingFaceUrl;
@@ -28,6 +30,7 @@ public class HuggingFaceChatService implements ChatProvider {
 
     public HuggingFaceChatService(SystemConfigurationService configService) {
         this.configService = configService;
+        this.objectMapper = new ObjectMapper();
 
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(10000);
@@ -95,10 +98,12 @@ public class HuggingFaceChatService implements ChatProvider {
         System.out.println("🚨 SENDING JSON PAYLOAD: " + requestBody);
 
         try {
-            Map response = restClient.post()
+            // 🚨 FIX: Extract as raw byte[] to bypass strict Spring Content-Type crashes
+            byte[] rawResponse = restClient.post()
                     .uri(huggingFaceUrl.trim())
                     .header("Authorization", "Bearer " + huggingFaceToken.trim())
                     .contentType(MediaType.APPLICATION_JSON)
+                    .accept(MediaType.APPLICATION_JSON) // explicitly request JSON
                     .body(requestBody)
                     .retrieve()
                     .onStatus(status -> status.is4xxClientError() || status.is5xxServerError(), (req, res) -> {
@@ -106,8 +111,19 @@ public class HuggingFaceChatService implements ChatProvider {
                         System.err.println("🚨 REAL PYTHON ERROR: " + err);
                         throw new RuntimeException("API Error: " + err);
                     })
-                    .body(Map.class);
+                    .body(byte[].class); // Read raw bytes no matter what!
 
+            // 1. Convert bytes to string so we can actually see it
+            String rawString = new String(rawResponse);
+
+            // 2. If HF is doing something weird, this will print the hidden message!
+            if (!rawString.trim().startsWith("{")) {
+                System.err.println("🚨 HF RETURNED NON-JSON STREAM: " + rawString);
+                throw new RuntimeException("Hugging Face returned an invalid format.");
+            }
+
+            // 3. Manually parse the JSON now that we know it's safe
+            Map response = objectMapper.readValue(rawString, Map.class);
             List<Map<String, Object>> choices = (List<Map<String, Object>>) response.get("choices");
             Map<String, Object> message = (Map<String, Object>) choices.get(0).get("message");
 
@@ -115,6 +131,7 @@ public class HuggingFaceChatService implements ChatProvider {
 
         } catch (Exception e) {
             System.err.println("🚨 HF API General Error: " + e.getMessage());
+            e.printStackTrace(); // Print full stack trace for debugging
             throw new RuntimeException("The EarsForYou AI is currently resting. Please try again in a moment.", e);
         }
     }

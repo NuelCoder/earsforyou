@@ -9,6 +9,12 @@ import java.util.List;
 @Builder
 public class AdminAnalyticsResponse {
 
+    private long totalUsers;
+    private long activeUsers;
+    private long journalEntries;
+    private long moodLogs;
+    private long aiChats;
+
     // Matched exactly to the "Field:" names in your Vercel screenshots
     private List<TimeSeriesPoint> userGrowth;
     private List<TimeSeriesPoint> dailyActiveUsers;

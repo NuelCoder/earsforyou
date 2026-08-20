@@ -54,14 +54,36 @@ public class AdminAnalyticsService {
 
         // 4. Map Mood Data (Pie Chart)
         List<AdminAnalyticsResponse.MoodPoint> moodData = new ArrayList<>();
-        for (Object[] row : rawMoods) {
-            String mood = String.valueOf(row[0]);
-            long count = ((Number) row[1]).longValue();
-            moodData.add(AdminAnalyticsResponse.MoodPoint.builder().mood(mood).count(count).build());
+        if (rawMoods != null) {
+            for (Object rowObj : rawMoods) {
+                // Safety check: Ensure the database actually returned an array of [Mood, Count]
+                if (rowObj instanceof Object[]) {
+                    Object[] row = (Object[]) rowObj;
+
+                    // Safely extract the string (defaults to "Unknown" if null)
+                    String mood = row[0] != null ? String.valueOf(row[0]) : "Unknown";
+
+                    // Safely extract the number (defaults to 0 if null)
+                    long count = row[1] != null ? ((Number) row[1]).longValue() : 0L;
+
+                    moodData.add(AdminAnalyticsResponse.MoodPoint.builder().mood(mood).count(count).build());
+                }
+            }
         }
+
+        long totalUsers = userRepository.count();
+        long activeUsers = userRepository.countByActiveTrue();
+        long totalJournals = journalEntryRepository.count();
+        long totalMoods = moodEntryRepository.count();
+        long totalAiChats = aiTelemetryLogRepository.count();
 
         // 5. Build Final Response
         return AdminAnalyticsResponse.builder()
+                .totalUsers(totalUsers)
+                .activeUsers(activeUsers)
+                .journalEntries(totalJournals)
+                .moodLogs(totalMoods)
+                .aiChats(totalAiChats)
                 .userGrowth(growthData)
                 .dailyActiveUsers(activeUsersData)
                 .journalStatistics(journalData)

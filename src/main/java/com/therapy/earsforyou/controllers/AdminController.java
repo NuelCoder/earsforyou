@@ -216,11 +216,10 @@ public class AdminController {
         return ResponseEntity.ok(response);
     }
 
-    //1
     @PostMapping("/users/failover/registration-otp")
-    public ResponseEntity<Map<String, Object>> failoverRegistrationOtp(@RequestBody Map<String, String> request) {
+    public ResponseEntity<Map<String, Object>> failoverRegistrationOtp(@RequestParam("userEmail") String userEmail) {
         String currentEmail = SecurityContextHolder.getContext().getAuthentication().getName();
-        String otp = adminService.adminGenerateManualOtpForUserRegistration(request.get("userEmail"), currentEmail);
+        String otp = adminService.adminGenerateManualOtpForUserRegistration(userEmail, currentEmail);
 
         return ResponseEntity.ok(Map.of(
                 "message", "Registration failover OTP generated successfully.",
@@ -230,9 +229,9 @@ public class AdminController {
 
     //1
     @PostMapping("/users/failover/password-otp")
-    public ResponseEntity<Map<String, Object>> failoverPasswordOtp(@RequestBody Map<String, String> request) {
+    public ResponseEntity<Map<String, Object>> failoverPasswordOtp(@RequestParam("userEmail") String userEmail) {
         String currentEmail = SecurityContextHolder.getContext().getAuthentication().getName();
-        String otp = adminService.adminGenerateManualOtpForUserForgottenPass(request.get("userEmail"),currentEmail);
+        String otp = adminService.adminGenerateManualOtpForUserForgottenPass(userEmail, currentEmail);
         return ResponseEntity.ok(Map.of(
                 "message", "Password change failover OTP generated successfully.",
                 "otp", otp
@@ -241,9 +240,9 @@ public class AdminController {
 
     //1
     @PostMapping("/users/failover/email-otp")
-    public ResponseEntity<Map<String, Object>> failoverEmailOtp(@RequestBody Map<String, String> request) {
+    public ResponseEntity<Map<String, Object>> failoverEmailOtp(@RequestParam("userEmail") String userEmail) {
         String currentEmail = SecurityContextHolder.getContext().getAuthentication().getName();
-        String otp = adminService.adminGenerateManualOtpForUserEmailChange(request.get("userEmail"),currentEmail);
+        String otp = adminService.adminGenerateManualOtpForUserEmailChange(userEmail, currentEmail);
         return ResponseEntity.ok(Map.of(
                 "message", "Email failover OTP generated successfully.",
                 "otp", otp
@@ -252,9 +251,9 @@ public class AdminController {
 
     //1
     @PostMapping("/users/failover/password-change-otp")
-    public ResponseEntity<Map<String, Object>> failoverPasswordChangeOtp(@RequestBody Map<String, String> request) {
+    public ResponseEntity<Map<String, Object>> failoverPasswordChangeOtp(@RequestParam("userEmail") String userEmail) {
         String currentEmail = SecurityContextHolder.getContext().getAuthentication().getName();
-        String otp = adminService.adminGenerateManualOtpForUserPasswordChange(request.get("userEmail"),currentEmail);
+        String otp = adminService.adminGenerateManualOtpForUserPasswordChange(userEmail, currentEmail);
         return ResponseEntity.ok(Map.of(
                 "message", "Password change failover OTP generated successfully.",
                 "otp", otp
@@ -263,13 +262,16 @@ public class AdminController {
 
     //1
     @PutMapping("/users/change-email")
-    public ResponseEntity<Map<String, String>> adminChangeUserEmail(@RequestBody Map<String, String> request) {
+    public ResponseEntity<Map<String, String>> adminChangeUserEmail(
+            @RequestParam("currentEmail") String currentEmail,
+            @RequestParam("newEmail") String newEmail) {
 
         String currentAdminEmail = SecurityContextHolder.getContext().getAuthentication().getName();
 
-        adminService.adminOverrideUserEmail(request.get("currentEmail"), request.get("newEmail"), currentAdminEmail);
+        adminService.adminOverrideUserEmail(currentEmail, newEmail, currentAdminEmail);
         return ResponseEntity.ok(Map.of("message", "User email successfully updated from the admin panel."));
     }
+
     //1
     @GetMapping("/audit-logs")
     public ResponseEntity<List<SystemAuditLogs>> getSystemAuditLogs() {
@@ -280,20 +282,20 @@ public class AdminController {
 
     //1
     @PutMapping("/users/suspend")
-    public ResponseEntity<Map<String, String>> suspendUser(@RequestBody Map<String, String> request) {
+    public ResponseEntity<Map<String, String>> suspendUser(@RequestParam("userEmail") String userEmail) {
         String currentAdminEmail = SecurityContextHolder.getContext().getAuthentication().getName();
 
-        adminService.toggleUserSuspension(request.get("userEmail"), true, currentAdminEmail);
+        adminService.toggleUserSuspension(userEmail, true, currentAdminEmail);
 
         return ResponseEntity.ok(Map.of("message", "User account has been successfully suspended."));
     }
 
     //1
     @PutMapping("/users/reactivate")
-    public ResponseEntity<Map<String, String>> reactivateUser(@RequestBody Map<String, String> request) {
+    public ResponseEntity<Map<String, String>> reactivateUser(@RequestParam("userEmail") String userEmail) {
         String currentAdminEmail = SecurityContextHolder.getContext().getAuthentication().getName();
 
-        adminService.toggleUserSuspension(request.get("userEmail"), false, currentAdminEmail);
+        adminService.toggleUserSuspension(userEmail, false, currentAdminEmail);
 
         return ResponseEntity.ok(Map.of("message", "User account has been successfully reactivated."));
     }

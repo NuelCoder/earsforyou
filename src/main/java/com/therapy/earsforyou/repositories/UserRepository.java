@@ -43,6 +43,7 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     long countByRole(Role role);
     long countBySuspendedFalseAndRole(Role role);
     long countBySuspendedTrueAndRole(Role role);
+    long countByActiveTrue();
     long countByDeletedFalse();
     long countBySuspendedFalseAndDeletedFalse();
     long countBySuspendedTrueAndDeletedFalse();
