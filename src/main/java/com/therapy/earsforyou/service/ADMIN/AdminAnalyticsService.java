@@ -6,6 +6,8 @@ import com.therapy.earsforyou.repositories.JournalEntryRepository;
 import com.therapy.earsforyou.repositories.MoodEntryRepository;
 import com.therapy.earsforyou.repositories.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -23,6 +25,8 @@ public class AdminAnalyticsService {
     private final JournalEntryRepository journalEntryRepository;
     private final MoodEntryRepository moodEntryRepository;
     private final AiTelemetryLogRepository aiTelemetryLogRepository;
+
+    private static final Logger log = LoggerFactory.getLogger(AdminAnalyticsService.class);
 
     public AdminAnalyticsResponse getDashboardAnalytics() {
 
@@ -75,6 +79,7 @@ public class AdminAnalyticsService {
         long activeUsers = userRepository.countByActiveTrue();
         long totalJournals = journalEntryRepository.count();
         long totalMoods = moodEntryRepository.count();
+        log.info(">>> getTotalMoodCount() returned: {}", totalMoods);
         long totalAiChats = aiTelemetryLogRepository.count();
 
         // 5. Build Final Response
