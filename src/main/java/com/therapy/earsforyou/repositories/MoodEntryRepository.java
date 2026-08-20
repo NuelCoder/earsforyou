@@ -24,6 +24,6 @@ public interface MoodEntryRepository extends JpaRepository<MoodEntry,Long> {
             "GROUP BY m.primaryMood")
     List<Object[]> getMoodDistribution();
 
-    @Override
-    long count();
+    @Query("SELECT COUNT(m) FROM MoodEntry m")
+    long getTotalMoodCount();
 }
