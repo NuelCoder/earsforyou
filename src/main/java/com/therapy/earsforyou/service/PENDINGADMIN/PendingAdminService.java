@@ -13,6 +13,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.Objects;
+import java.util.regex.Pattern;
 
 @Service
 @RequiredArgsConstructor
@@ -60,9 +61,12 @@ public class PendingAdminService {
         return Objects.nonNull(email) && email.matches(emailRegex);
     }
 
-    private boolean isValidPassword(String password){
-        String passwordRegex = "^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[@#$%.^&+=!]).{8,}$";
-        return Objects.nonNull(password) && password.matches(passwordRegex);
+    private static final Pattern PASSWORD_PATTERN = Pattern.compile(
+            "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&])[A-Za-z0-9@$!%*&?]{8,}$"
+    );
+
+    private boolean isValidPassword(String password) {
+        return Objects.nonNull(password) && PASSWORD_PATTERN.matcher(password).matches();
     }
 }
 
