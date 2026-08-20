@@ -19,12 +19,8 @@ public interface MoodEntryRepository extends JpaRepository<MoodEntry,Long> {
     // 3. Find the most recent check-in (Useful for the "Home Dashboard Greeting")
     MoodEntry findFirstByUserOrderByCreatedAtDesc(User user);
 
-    @Override
-    long count();
-
-    @Query(value = "SELECT primary_mood, COUNT(id) as moodCount " +
-            "FROM mood_entries " +
-            "GROUP BY primary_mood",
-            nativeQuery = true)
+    @Query("SELECT m.primaryMood, COUNT(m.id) " +
+            "FROM MoodEntry m " +
+            "GROUP BY m.primaryMood")
     List<Object[]> getMoodDistribution();
 }
