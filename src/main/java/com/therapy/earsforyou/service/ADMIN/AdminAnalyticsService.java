@@ -74,7 +74,7 @@ public class AdminAnalyticsService {
         long totalUsers = userRepository.count();
         long activeUsers = userRepository.countByActiveTrue();
         long totalJournals = journalEntryRepository.count();
-        long totalMoods = moodEntryRepository.count();
+        long totalMoods = moodEntryRepository.getTotalMoodCount();
         long totalAiChats = aiTelemetryLogRepository.count();
 
         // 5. Build Final Response
