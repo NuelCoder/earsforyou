@@ -18,7 +18,7 @@ public class PendingAdminDTO {
     private String adminEmail;
 
     @Pattern(
-            regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&])[A-Za-z0-9@$!%*&?]{8,}$",
+            regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&.\\-_#])[A-Za-z0-9@$!%*&?.\\-_#]{8,}$",
             message = "Password must be at least 8 characters long and contain uppercase, lowercase, digit, and special character"
     )
     @NotBlank(message = "Please provide your adminPassword")
