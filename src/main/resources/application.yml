@@ -45,6 +45,12 @@ huggingface:
   api:
     key: ${HUGGINGFACE_TOKEN:}
 
+groq:
+  api:
+    key: ${GROQ_API_KEY}
+    url: ${GROQ_API_URL}
+  model: ${GROQ_MODEL}
+
 brevo:
   apiKey: ${EMAIL_APIKEY}
   name: ${EMAIL_NAME}
@@ -82,10 +88,12 @@ spring:
     activate:
       on-profile: prod
   kafka:
-    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVER}
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS}
     listener:
       missing-topics-fatal: false
     properties:
       security.protocol: SASL_SSL
-      sasl.mechanism: PLAIN
-      sasl.jaas.config: "org.apache.kafka.common.security.plain.PlainLoginModule required username='${KAFKA_API_KEY}' password='${KAFKA_API_SECRET}';"
+      sasl.mechanism: SCRAM-SHA-256
+      sasl.jaas.config: ${SPRING_KAFKA_PROPERTIES_SASL_JAAS_CONFIG}
+      ssl.truststore.location: classpath:ca.pem
+      ssl.truststore.type: PEM

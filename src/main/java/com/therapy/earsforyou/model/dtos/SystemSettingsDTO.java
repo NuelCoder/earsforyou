@@ -16,7 +16,10 @@ public class SystemSettingsDTO {
     @Builder
     public static class AiConfiguration {
         private boolean enableAiChat;
-        private String aiSystemPrompt;
+        private String aiSystemPromptGenZ;
+        private String aiSystemPromptMillennial;
+        private String aiSystemPromptGenX;
+        private String aiSystemPromptDefault;
     }
 
     @Data

@@ -74,14 +74,14 @@ public class UserController {
         String token = jwtUtil.generateToken(request.getEmail());
         String refreshToken = refreshTokenService.createRefreshToken(request.getEmail());
 
-        // 3. 🚨 Package the refresh token into the secure cookie
+        // 3. Package the refresh token into the secure cookie
         ResponseCookie refreshCookie = generateSecureCookie(refreshToken);
 
         // 4. Build the JSON response (Message + Access Token ONLY)
         Map<String, Object> response = new HashMap<>();
         response.put("message", "OTP has been verified and registration is successful");
         response.put("token", token);
-        // 🚨 The refreshToken is explicitly excluded from this map!
+        // The refreshToken is explicitly excluded from this map!
 
         // 5. Send the cookie in the Headers, and the map in the Body
         return ResponseEntity.ok()

@@ -7,7 +7,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
@@ -26,9 +25,9 @@ public class AdminSettingController {
     private String envBrevoApiKey;
 
     /**
-     * 3. RESET A SETTING TO DEFAULT (DELETE)
-     * Optional but highly recommended. Allows an Admin to delete a custom rule,
-     * forcing the system to fall back to its default value on the next request.
+     * RESET A SETTING TO DEFAULT (DELETE)
+     * Allows an Admin to delete a custom rule, forcing the system to fall back
+     * to its default value on the next request.
      */
     @DeleteMapping("/{key}")
     public ResponseEntity<Map<String, Object>> resetSettingToDefault(@PathVariable String key) {
@@ -77,7 +76,12 @@ public class AdminSettingController {
                         .build())
                 .aiConfiguration(SystemSettingsDTO.AiConfiguration.builder()
                         .enableAiChat(Boolean.parseBoolean(raw.getOrDefault("enable_ai_chat", "true")))
-                        .aiSystemPrompt(raw.getOrDefault("ai_system_prompt", "You are EarsForYou, an empathetic therapist. Validate the user's feelings and keep answers concise, warm, and supportive."))
+
+                        // 🚨 UPDATED: Mapping the 4 generation-specific prompts
+                        .aiSystemPromptGenZ(raw.getOrDefault("ai_system_prompt_genz", "You are EarsForYou, a warm Nigerian friend in your mid-20s speaking to a Gen Z user. Keep it brief (2-3 sentences)."))
+                        .aiSystemPromptMillennial(raw.getOrDefault("ai_system_prompt_millennial", "You are EarsForYou, a grounded, emotionally intelligent Nigerian peer in your 30s speaking to a Millennial. Keep it brief (2-3 sentences)."))
+                        .aiSystemPromptGenX(raw.getOrDefault("ai_system_prompt_genx", "You are EarsForYou, a warm, calm, and deeply respectful confidant speaking to a Gen X adult. Keep it brief (2-3 sentences)."))
+                        .aiSystemPromptDefault(raw.getOrDefault("ai_system_prompt_default", "You are EarsForYou, an empathetic therapist. Validate the user's feelings and keep answers concise, warm, and supportive."))
                         .build())
                 .build();
 
@@ -129,7 +133,12 @@ public class AdminSettingController {
 
         if (updates.getAiConfiguration() != null) {
             flatUpdates.put("enable_ai_chat", String.valueOf(updates.getAiConfiguration().isEnableAiChat()));
-            flatUpdates.put("ai_system_prompt", updates.getAiConfiguration().getAiSystemPrompt());
+
+            // 🚨 UPDATED: Pushing the 4 separate keys to Redis
+            flatUpdates.put("ai_system_prompt_genz", updates.getAiConfiguration().getAiSystemPromptGenZ());
+            flatUpdates.put("ai_system_prompt_millennial", updates.getAiConfiguration().getAiSystemPromptMillennial());
+            flatUpdates.put("ai_system_prompt_genx", updates.getAiConfiguration().getAiSystemPromptGenX());
+            flatUpdates.put("ai_system_prompt_default", updates.getAiConfiguration().getAiSystemPromptDefault());
         }
 
 

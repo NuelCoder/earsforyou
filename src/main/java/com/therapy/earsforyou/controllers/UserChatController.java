@@ -27,7 +27,6 @@ public class UserChatController {
     @PreAuthorize("hasRole('USER')")
     public ResponseEntity<Map<String, String>> sendMessage(@Valid @RequestBody ChatRequestDTO request) {
 
-        // This process might take 5-10 seconds depending on Hugging Face!
         String aiResponse = userChatService.processUserMessage(request.getMessage());
 
         return ResponseEntity.ok(Map.of("reply", aiResponse));
@@ -40,7 +39,6 @@ public class UserChatController {
 
         List<ChatMessage> history = userChatService.getTop50ChatHistory(email);
 
-        // 🚨 THE FIX: Map Role.USER to "user" and Role.ADMIN (AI) to "assistant" in lowercase!
         List<ChatHistoryDTO> dtos = history.stream()
                 .map(msg -> ChatHistoryDTO.builder()
                         .content(msg.getContent())

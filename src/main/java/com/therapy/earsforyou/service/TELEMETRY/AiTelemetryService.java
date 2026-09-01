@@ -30,8 +30,9 @@ public class AiTelemetryService {
     private final SystemConfigurationService configService;
     private final RestClient restClient = RestClient.create();
 
-    @Value("${huggingface.endpoint.url:}")
-    private String huggingFaceUrl;
+    // 🚨 REPLACED: Hugging Face URL with Groq API Key
+    @Value("${groq.api.key:}")
+    private String groqApiKey;
 
     private ProviderStatus liveProviderStatus = ProviderStatus.OPERATIONAL;
 
@@ -45,7 +46,6 @@ public class AiTelemetryService {
                 .build();
 
         aiTelemetryLogRepository.save(record);
-
     }
 
     public AiTelemetryDashboardResponse getAiDashboardMetrics() {
@@ -98,21 +98,20 @@ public class AiTelemetryService {
         return result;
     }
 
-    @Scheduled(fixedRate = 180000)
+    @Scheduled(fixedRate = 180000) // Runs every 3 minutes
     public void backgroundProviderHealthCheck() {
-        if (huggingFaceUrl == null || huggingFaceUrl.isBlank()) {
+        if (groqApiKey == null || groqApiKey.isBlank()) {
             liveProviderStatus = ProviderStatus.OFFLINE;
             return;
         }
 
         try {
-            // Strip the API path to just ping the base web page of your Space
-            String baseUrl = huggingFaceUrl.replace("/v1/chat/completions", "").trim();
-
+            // 🚨 REPLACED: Groq's health check equivalent is the /models list endpoint
             restClient.get()
-                    .uri(baseUrl)
+                    .uri("https://api.groq.com/openai/v1/models")
+                    .header("Authorization", "Bearer " + groqApiKey)
                     .retrieve()
-                    .toBodilessEntity(); // We just care about the 200 OK status, not the HTML body
+                    .toBodilessEntity(); // Verifies a 200 OK without downloading the full JSON body
 
             liveProviderStatus = ProviderStatus.OPERATIONAL;
 
@@ -122,4 +121,3 @@ public class AiTelemetryService {
         }
     }
 }
-
