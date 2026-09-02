@@ -72,7 +72,7 @@ public class GroqChatProvider implements ChatProvider {
         requestBody.put("model", groqModel);
         requestBody.put("messages", messages);
         requestBody.put("temperature", 0.65);
-        requestBody.put("max_completion_tokens", 150);
+        requestBody.put("max_completion_tokens", 800);
 
         HttpEntity<Map<String, Object>> entity = new HttpEntity<>(requestBody, headers);
 
