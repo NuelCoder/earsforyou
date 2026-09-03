@@ -29,7 +29,7 @@ public class SecurityConfig {
     private final JwtFilter jwtFilter;
     private final AuthenticationProvider authenticationProvider;
 
-    @Value("${app.frontend.urls:http://localhost:3000,http://localhost:5173,http://localhost:5174}")
+    @Value("${app.frontend.urls:http://localhost:3000,https://earsforyou-2.vercel.app}")
     private String frontendUrls;
 
     @Bean
